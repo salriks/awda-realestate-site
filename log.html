@@ -199,6 +199,47 @@
                 <p class="switch" style="--n:9">لديك حساب بالفعل؟ <button type="button" class="link" data-go="login">سجّل دخولك</button></p>
             </form>
 
+            <!-- كلمة مرور جديدة (تظهر عند فتح رابط الاستعادة من البريد) -->
+            <form class="form" id="reset-form" novalidate>
+                <header class="form-head">
+                    <h2>كلمة مرور جديدة</h2>
+                    <p id="reset-sub">اكتب كلمة المرور الجديدة لحسابك.</p>
+                </header>
+
+                <div class="field has-eye" style="--n:1">
+                    <input id="rp-pass" type="password" dir="ltr" placeholder=" " autocomplete="new-password" required>
+                    <label for="rp-pass">كلمة المرور الجديدة</label>
+                    <button type="button" class="eye" aria-label="إظهار كلمة المرور">
+                        <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg class="eye-shut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.5 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                    </button>
+                    <p class="err" aria-live="polite"></p>
+                </div>
+
+                <div class="meter" id="rp-meter" data-level="0" style="--n:2">
+                    <div class="meter-bars"><i></i><i></i><i></i><i></i></div>
+                    <span class="meter-text" id="rp-meter-text">استخدم 8 أحرف أو أكثر</span>
+                </div>
+
+                <div class="field has-eye" style="--n:3">
+                    <input id="rp-pass2" type="password" dir="ltr" placeholder=" " autocomplete="new-password" required>
+                    <label for="rp-pass2">تأكيد كلمة المرور</label>
+                    <button type="button" class="eye" aria-label="إظهار كلمة المرور">
+                        <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <svg class="eye-shut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.5 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                    </button>
+                    <p class="err" aria-live="polite"></p>
+                </div>
+
+                <button type="submit" class="submit" data-state="idle" style="--n:4">
+                    <span class="btn-label">حفظ كلمة المرور</span>
+                    <span class="btn-spin" aria-hidden="true"></span>
+                    <svg class="btn-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                </button>
+
+                <p class="switch" style="--n:5">تذكّرت كلمة المرور؟ <button type="button" class="link" id="rp-back">ارجع لتسجيل الدخول</button></p>
+            </form>
+
         </div>
     </section>
 </main>

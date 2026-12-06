@@ -202,6 +202,11 @@
         $('#meter').dataset.level = lvl;
         $('#meter-text').textContent = STRENGTH_TEXT[lvl];
     });
+    $('#rp-pass').addEventListener('input', function (e) {
+        var lvl = e.target.value ? Math.max(1, strength(e.target.value)) : 0;
+        $('#rp-meter').dataset.level = lvl;
+        $('#rp-meter-text').textContent = STRENGTH_TEXT[lvl];
+    });
 
     // تنظيف الخطأ أثناء الكتابة + تحديث إضاءة المدينة
     $$('.field input').forEach(function (inp) {
@@ -386,6 +391,79 @@
             celebrate();
             showToast('تم إنشاء حسابك');
             setTimeout(function () { window.location.href = 'index.html'; }, 1400);
+        } catch (err) {
+            console.error(err);
+            noDb();
+            setBtn(btn, 'idle');
+        }
+    });
+
+    /* ============================================================
+       11. كلمة مرور جديدة (رابط الاستعادة من البريد)
+       ============================================================ */
+    var hash = window.location.hash || '';
+    var recovery = /type=recovery/.test(hash);
+    var expired = /error_code=otp_expired|error=access_denied/.test(hash);
+
+    function showReset(sub) {
+        tabsEl.style.display = 'none';
+        $$('.form').forEach(function (f) { f.classList.toggle('active', f.id === 'reset-form'); });
+        if (sub) $('#reset-sub').textContent = sub;
+        updateProgress();
+        setTimeout(function () { $('#rp-pass').focus(); }, 400);
+    }
+    function backToLogin() {
+        tabsEl.style.display = '';
+        try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+        switchTab('login');
+    }
+
+    if (recovery) showReset();
+    if (expired) {
+        try { history.replaceState(null, '', window.location.pathname); } catch (e) {}
+        setTimeout(function () { showToast('انتهت صلاحية رابط الاستعادة، اطلب رابطاً جديداً', true); }, 1200);
+    }
+    // Supabase يطلق هذا الحدث عند قراءة رمز الاستعادة من الرابط
+    if (window.db && window.db.auth) {
+        window.db.auth.onAuthStateChange(function (ev) { if (ev === 'PASSWORD_RECOVERY') showReset(); });
+    }
+    $('#rp-back').addEventListener('click', backToLogin);
+
+    $('#reset-form').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var p1 = $('#rp-pass'), p2 = $('#rp-pass2');
+        var btn = $('.submit', e.target);
+        var ok = true;
+        if (p1.value.length < 6) { setErr(p1, 'كلمة المرور 6 أحرف على الأقل'); ok = false; }
+        if (p2.value !== p1.value) { setErr(p2, 'كلمتا المرور غير متطابقتين'); ok = false; }
+        if (!ok) return;
+        if (!window.db) return noDb();
+
+        setBtn(btn, 'loading');
+        try {
+            var s = await window.db.auth.getSession();
+            var session = s && s.data && s.data.session;
+            if (!session) {
+                showToast('افتح رابط الاستعادة من بريدك مرة أخرى، أو اطلب رابطاً جديداً', true);
+                setBtn(btn, 'idle');
+                return;
+            }
+            var res = await window.db.auth.updateUser({ password: p1.value });
+            if (res.error) {
+                var m = (res.error.message || '').toLowerCase();
+                showToast(m.indexOf('different from the old') !== -1 ? 'اختر كلمة مرور مختلفة عن القديمة'
+                        : m.indexOf('weak') !== -1 || m.indexOf('at least') !== -1 ? 'كلمة المرور ضعيفة، اختر أقوى'
+                        : 'تعذّر حفظ كلمة المرور، حاول مرة أخرى', true);
+                setBtn(btn, 'idle');
+                return;
+            }
+            var profile = await window.db.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
+            var staff = profile && profile.data && (profile.data.role === 'admin' || profile.data.role === 'agent');
+            setBtn(btn, 'success');
+            celebrate();
+            showToast('تم تغيير كلمة المرور');
+            try { history.replaceState(null, '', window.location.pathname); } catch (e2) {}
+            setTimeout(function () { window.location.href = staff ? 'admin.html' : 'index.html'; }, 1500);
         } catch (err) {
             console.error(err);
             noDb();
