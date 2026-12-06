@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#14111B">
+    <meta name="color-scheme" content="dark light">
+    <title>لوحة التحكم — عودة للعقار</title>
+    <script>/* تطبيق الوضع المحفوظ قبل الرسم لتفادي الوميض */(function(){try{var t=localStorage.getItem('awda_theme');if(t==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- أيقونات الخدمات (نفس مجموعة الموقع الرئيسي) -->
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <!-- خريطة اختيار موقع العقار -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<!-- خلفية حية: ثلاث هالات + حبيبات خفيفة -->
+<div class="ambient" aria-hidden="true">
+    <span class="halo halo-blue"></span>
+    <span class="halo halo-amber"></span>
+    <span class="halo halo-violet"></span>
+    <span class="grain"></span>
+</div>
+
+<header class="app-header">
+    <div class="header-inner">
+        <div class="logo-container">
+            <!-- الباب المضاء: بيت أزرق بباب كهرماني مقوّس في ليل بنفسجي -->
+            <div class="logo-mark">
+                <svg viewBox="0 0 44 44" aria-hidden="true" focusable="false">
+                    <defs>
+                        <linearGradient id="lgHouse" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#60A5FA"/>
+                            <stop offset="1" stop-color="#2563EB"/>
+                        </linearGradient>
+                        <radialGradient id="lgGlow" cx=".5" cy=".5" r=".5">
+                            <stop offset="0" stop-color="#FFC56B" stop-opacity=".9"/>
+                            <stop offset="1" stop-color="#FFC56B" stop-opacity="0"/>
+                        </radialGradient>
+                    </defs>
+                    <circle cx="8" cy="8" r="0.9" fill="#A78BFA" opacity=".7"/>
+                    <circle cx="36" cy="9" r="0.7" fill="#A78BFA" opacity=".6"/>
+                    <circle cx="30" cy="4.5" r="0.6" fill="#A78BFA" opacity=".5"/>
+                    <ellipse class="door-glow" cx="22" cy="34" rx="12" ry="11" fill="url(#lgGlow)"/>
+                    <path d="M22 8.5 L37.5 20.5 V35 a2.5 2.5 0 0 1 -2.5 2.5 H9 a2.5 2.5 0 0 1 -2.5 -2.5 V20.5 Z" fill="url(#lgHouse)"/>
+                    <path class="door" d="M17.5 37.5 V30 a4.5 4.5 0 0 1 9 0 V37.5 Z" fill="#FFC56B"/>
+                </svg>
+            </div>
+            <div class="logo-text">
+                <span class="admin-title">عودة <em>للعقار</em></span>
+                <span class="admin-subtitle">الإدارة</span>
+            </div>
+        </div>
+        <div class="user-actions">
+            <button class="icon-btn" id="theme-btn" title="الوضع النهاري / الليلي" aria-label="تبديل الوضع"><i class="fas fa-sun"></i></button>
+            <button class="icon-btn" id="refresh-btn" title="تحديث" aria-label="تحديث"><i class="fas fa-rotate"></i></button>
+            <button class="icon-btn logout-btn" id="logout-btn" title="خروج" aria-label="خروج"><i class="fas fa-sign-out-alt"></i></button>
+        </div>
+    </div>
+</header>
+
+<main class="app-main">
+
+    <section id="section-dashboard" class="app-section active" data-section="dashboard">
+        <div class="section-sticky-header">
+            <div>
+                <span class="eyebrow">نظرة عامة</span>
+                <h1 class="section-title">الرئيسية</h1>
+            </div>
+            <span class="dash-date" id="dash-date"></span>
+        </div>
+
+        <!-- الأرقام الرئيسية: كل بطاقة تفتح القسم أو الفلتر المناسب -->
+        <div class="stats-grid stats-grid-wide" id="dash-stats"></div>
+
+        <!-- تنبيهات تسويقية من سجل الأحداث -->
+        <div class="dash-alerts" id="dash-marketing"></div>
+        <!-- تنبيهات النواقص -->
+        <div class="dash-alerts" id="dash-alerts"></div>
+
+        <div class="quick-actions">
+            <h2 class="subsection-title">إجراءات سريعة</h2>
+            <div class="quick-actions-grid quick-actions-grid-5">
+                <button class="quick-action-btn" data-action="add-property">
+                    <div class="qa-icon qa-primary"><i class="fas fa-plus"></i></div>
+                    <span>عقار جديد</span>
+                </button>
+                <button class="quick-action-btn" data-action="view-properties">
+                    <div class="qa-icon qa-soft"><i class="fas fa-list"></i></div>
+                    <span>كل العقارات</span>
+                </button>
+                <button class="quick-action-btn" data-action="add-category">
+                    <div class="qa-icon qa-soft"><i class="fas fa-tags"></i></div>
+                    <span>تصنيف جديد</span>
+                </button>
+                <button class="quick-action-btn" data-action="add-amenity">
+                    <div class="qa-icon qa-soft"><i class="fas fa-list-check"></i></div>
+                    <span>خدمة جديدة</span>
+                </button>
+                <button class="quick-action-btn" data-action="open-site">
+                    <div class="qa-icon qa-soft"><i class="fas fa-arrow-up-right-from-square"></i></div>
+                    <span>الموقع العام</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="dash-cols">
+            <div class="dash-card">
+                <h2 class="subsection-title">آخر العقارات المضافة</h2>
+                <div class="dash-list" id="dash-latest"></div>
+            </div>
+            <div class="dash-card">
+                <h2 class="subsection-title">الأكثر مشاهدة</h2>
+                <div class="dash-list" id="dash-top"></div>
+            </div>
+            <div class="dash-card">
+                <h2 class="subsection-title">الأكثر تفضيلاً</h2>
+                <div class="dash-list" id="dash-favs"></div>
+            </div>
+            <div class="dash-card">
+                <h2 class="subsection-title">الأكثر مشاركة</h2>
+                <div class="dash-list" id="dash-shares"></div>
+            </div>
+            <div class="dash-card">
+                <h2 class="subsection-title">آخر الاستفسارات</h2>
+                <div class="dash-list" id="dash-inq"></div>
+            </div>
+            <div class="dash-card">
+                <h2 class="subsection-title">التوزيع حسب التصنيف</h2>
+                <div class="dash-bars" id="dash-cats"></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="section-properties" class="app-section" data-section="properties">
+        <div class="section-sticky-header">
+            <div>
+                <span class="eyebrow">إدارة</span>
+                <h1 class="section-title">العقارات</h1>
+            </div>
+            <button class="btn btn-primary" id="add-property-btn">
+                <i class="fas fa-plus"></i><span>عقار جديد</span>
+            </button>
+        </div>
+
+        <!-- ⭐ شريط التصنيفات -->
+        <div class="category-filter-bar">
+            <div class="category-chips" id="category-chips"></div>
+            <button class="btn-add-category" id="add-category-btn" title="إضافة تصنيف" aria-label="إضافة تصنيف">
+                <i class="fas fa-plus"></i>
+            </button>
+        </div>
+
+        <div class="filters-bar">
+            <div class="search-container">
+                <div class="search-bar">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" class="search-input" id="properties-search" placeholder="ابحث في العقارات...">
+                </div>
+            </div>
+        </div>
+        <!-- فلتر قادم من الرئيسية (الحالة أو نوع النقص) -->
+        <div class="active-filter" id="active-filter" hidden>
+            <i class="fas fa-filter"></i><span id="active-filter-text"></span>
+            <button type="button" id="active-filter-clear" aria-label="إزالة الفلتر"><i class="fas fa-times"></i></button>
+        </div>
+
+        <!-- هياكل التحميل: تُستبدل ببطاقات العقارات عند وصول البيانات وتختفي تلقائياً بالـ CSS -->
+        <div class="properties-grid" id="properties-grid">
+            <div class="sk-card" aria-hidden="true">
+                <div class="skeleton sk-img"></div>
+                <div class="sk-body">
+                    <div class="skeleton sk-line w70"></div>
+                    <div class="skeleton sk-line w45"></div>
+                    <div class="skeleton sk-line w90"></div>
+                </div>
+            </div>
+            <div class="sk-card" aria-hidden="true">
+                <div class="skeleton sk-img"></div>
+                <div class="sk-body">
+                    <div class="skeleton sk-line w70"></div>
+                    <div class="skeleton sk-line w45"></div>
+                    <div class="skeleton sk-line w90"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ التسويق ============ -->
+    <section id="section-marketing" class="app-section" data-section="marketing">
+        <div class="section-sticky-header">
+            <div>
+                <span class="eyebrow">تحليل وقياس</span>
+                <h1 class="section-title">التسويق</h1>
+            </div>
+            <div class="mk-period" id="mk-period" role="tablist">
+                <button type="button" data-days="7">7 أيام</button>
+                <button type="button" data-days="30" class="active">30 يوم</button>
+                <button type="button" data-days="90">90 يوم</button>
+            </div>
+        </div>
+
+        <!-- المؤشرات -->
+        <div class="mk-kpis" id="mk-kpis"></div>
+
+        <!-- الدراسة بالذكاء الاصطناعي -->
+        <div class="mk-card mk-ai" id="mk-ai">
+            <div class="mk-ai-head">
+                <div>
+                    <h2 class="subsection-title"><i class="fas fa-wand-magic-sparkles"></i> دراسة الذكاء الاصطناعي</h2>
+                    <p class="mk-ai-sub">يقرأ Claude كل الأرقام أدناه ويعيد دراسة عملية: التعثرات وأسبابها، حكم على كل قناة، خطة لكل عقار، أفضل الأوقات، نصوص منشورات جاهزة، وخطة الأسبوع.</p>
+                </div>
+                <button type="button" class="btn btn-primary" id="mk-ai-btn"><i class="fas fa-wand-magic-sparkles"></i><span>أنشئ دراسة جديدة</span></button>
+            </div>
+            <div class="mk-ai-body" id="mk-ai-body"></div>
+        </div>
+
+        <div class="mk-grid">
+            <div class="mk-card wide">
+                <h2 class="subsection-title">المشاهدات والتواصل يومياً</h2>
+                <div id="mk-chart-daily"></div>
+            </div>
+            <div class="mk-card">
+                <h2 class="subsection-title">قمع التحويل</h2>
+                <div id="mk-funnel"></div>
+            </div>
+            <div class="mk-card">
+                <h2 class="subsection-title">التعثرات</h2>
+                <div id="mk-bottlenecks"></div>
+            </div>
+            <div class="mk-card">
+                <h2 class="subsection-title">من أين يأتي الزوار</h2>
+                <div id="mk-sources"></div>
+            </div>
+            <div class="mk-card">
+                <h2 class="subsection-title">التطبيقات والأجهزة</h2>
+                <div id="mk-apps"></div>
+            </div>
+            <div class="mk-card">
+                <h2 class="subsection-title">أفضل أوقات النشر (ساعات اليوم)</h2>
+                <div id="mk-hours"></div>
+            </div>
+            <div class="mk-card">
+                <h2 class="subsection-title">أيام الأسبوع</h2>
+                <div id="mk-weekdays"></div>
+            </div>
+            <div class="mk-card">
+                <h2 class="subsection-title">أداء العقارات</h2>
+                <div id="mk-props"></div>
+            </div>
+            <div class="mk-card">
+                <h2 class="subsection-title">أداء الطاقم (زيارات من روابطهم)</h2>
+                <div id="mk-staff"></div>
+            </div>
+            <div class="mk-card">
+                <h2 class="subsection-title">التصنيفات</h2>
+                <div id="mk-types"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ الخدمات (المرافق) ============ -->
+    <section id="section-amenities" class="app-section" data-section="amenities">
+        <div class="section-sticky-header">
+            <div>
+                <span class="eyebrow">إدارة</span>
+                <h1 class="section-title">الخدمات</h1>
+            </div>
+            <button class="btn btn-primary" id="add-amenity-btn2">
+                <i class="fas fa-plus"></i><span>خدمة جديدة</span>
+            </button>
+        </div>
+
+        <p class="section-hint">
+            <i class="fas fa-circle-info"></i>
+            هذه القائمة هي ما يظهر للمدير عند إضافة عقار، وما يُعرض للزائر في صفحة العقار. اسحب الصف لإعادة الترتيب، وعطّل خدمة لإخفائها دون حذفها.
+        </p>
+
+        <div class="amen-stats" id="amen-stats"></div>
+        <div class="amen-list" id="amen-list"></div>
+    </section>
+
+    <!-- ============ المستخدمون ============ -->
+    <section id="section-users" class="app-section" data-section="users">
+        <div class="section-sticky-header">
+            <div>
+                <span class="eyebrow">الحسابات</span>
+                <h1 class="section-title">المستخدمون</h1>
+            </div>
+        </div>
+        <div class="amen-stats" id="users-stats"></div>
+        <!-- تبويبات: العملاء / أصحاب الصلاحية -->
+        <div class="users-tabs" id="users-tabs" role="tablist">
+            <button type="button" class="users-tab active" data-utab="staff"><i class="fas fa-user-shield"></i> أصحاب الصلاحية <b id="utab-staff">0</b></button>
+            <button type="button" class="users-tab" data-utab="clients"><i class="fas fa-user"></i> العملاء <b id="utab-clients">0</b></button>
+        </div>
+        <div class="filters-bar">
+            <div class="search-container">
+                <div class="search-bar">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" class="search-input" id="users-search" placeholder="ابحث بالاسم أو الجوال أو البريد...">
+                </div>
+            </div>
+        </div>
+        <div class="users-list" id="users-list"></div>
+    </section>
+
+    <section id="section-settings" class="app-section" data-section="settings">
+        <div class="section-sticky-header">
+            <div>
+                <span class="eyebrow">النظام</span>
+                <h1 class="section-title">الإعدادات</h1>
+            </div>
+        </div>
+        <div class="settings-container">
+            <div class="settings-card">
+                <h3><i class="fas fa-user-shield"></i> معلومات الحساب</h3>
+                <div class="settings-info">
+                    <div class="setting-row"><span class="k">البريد</span><span class="v" id="account-email">—</span></div>
+                    <div class="setting-row"><span class="k">الصلاحية</span><span class="v" id="account-role">—</span></div>
+                </div>
+            </div>
+            <div class="settings-card admin-only" id="office-card">
+                <h3><i class="fas fa-certificate"></i> بيانات المنشأة والترخيص</h3>
+                <p class="settings-hint">تظهر على صفحة كل عقار حسب لائحة التسويق والإعلانات العقارية. رخصة فال هنا تُستخدم لكل الإعلانات ما لم تحدد رخصة مختلفة للعقار.</p>
+                <div class="form-group">
+                    <label for="office-name">اسم المنشأة</label>
+                    <input type="text" id="office-name" placeholder="مثال: مؤسسة عودة للعقار" maxlength="80">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="office-fal">رقم رخصة فال</label>
+                        <input type="text" id="office-fal" placeholder="12000xxxxx" dir="ltr" inputmode="numeric" maxlength="20">
+                    </div>
+                    <div class="form-group">
+                        <label for="office-unified">الرقم الموحد للمنشأة</label>
+                        <input type="text" id="office-unified" placeholder="700xxxxxxx" dir="ltr" inputmode="numeric" maxlength="20">
+                    </div>
+                </div>
+                <div class="toggle-row">
+                    <span><b>إظهار رخصة فال على الإعلانات</b><small>عند الإيقاف تُخفى رخصة فال من صفحات العقارات، ويبقى رقم ترخيص الإعلان ظاهراً</small></span>
+                    <label class="switch"><input type="checkbox" id="office-show-fal" checked><span></span></label>
+                </div>
+                <button type="button" class="btn btn-primary" id="office-save"><i class="fas fa-floppy-disk"></i><span>حفظ بيانات المنشأة</span></button>
+            </div>
+            <div class="settings-card">
+                <h3><i class="fas fa-circle-info"></i> عن التطبيق</h3>
+                <div class="settings-info">
+                    <div class="setting-row"><span class="k">الإصدار</span><span class="v">8.0.0</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<nav class="bottom-nav" id="bottom-nav" role="tablist" style="--nav-count:6">
+    <button class="nav-item active" data-section="dashboard"><i class="fas fa-house"></i><span>الرئيسية</span></button>
+    <button class="nav-item" data-section="properties"><i class="fas fa-building"></i><span>العقارات</span></button>
+    <button class="nav-item" data-section="marketing"><i class="fas fa-chart-pie"></i><span>التسويق</span></button>
+    <button class="nav-item" data-section="amenities"><i class="fas fa-list-check"></i><span>الخدمات</span></button>
+    <button class="nav-item" data-section="users"><i class="fas fa-users"></i><span>المستخدمون</span></button>
+    <button class="nav-item" data-section="settings"><i class="fas fa-gear"></i><span>الإعدادات</span></button>
+</nav>
+
+<!-- ============ PROPERTY MODAL ============ -->
+<div class="modal" id="property-modal">
+    <div class="modal-content large wizard">
+        <div class="modal-header">
+            <h3 id="property-modal-title">إضافة عقار جديد</h3>
+            <button class="close-modal" id="close-property-modal" aria-label="إغلاق"><i class="fas fa-times"></i></button>
+        </div>
+
+        <!-- خطوات المعالج -->
+        <div class="wiz-steps" id="wiz-steps">
+            <button type="button" class="wiz-step active" data-step="1"><i>1</i><span>الأساسيات</span></button>
+            <button type="button" class="wiz-step" data-step="2"><i>2</i><span>التفاصيل</span></button>
+            <button type="button" class="wiz-step" data-step="3"><i>3</i><span>الوسائط</span></button>
+            <button type="button" class="wiz-step" data-step="4"><i>4</i><span>الخدمات</span></button>
+        </div>
+        <div class="wiz-progress"><i id="wiz-bar"></i></div>
+
+        <div class="modal-body" id="property-modal-body">
+            <form id="property-form" onsubmit="return false;">
+                <input type="hidden" id="property-id">
+
+                <!-- ===== الخطوة 1: الأساسيات ===== -->
+                <section class="wiz-pane active" data-pane="1">
+                    <p class="wiz-hint">ابدأ بالمعلومات الأساسية التي تظهر على بطاقة العقار.</p>
+
+                    <div class="form-group">
+                        <label for="property-title">اسم العقار *</label>
+                        <input type="text" id="property-title" placeholder="مثال: فيلا درج صالة حي النرجس" maxlength="90">
+                    </div>
+
+                    <div class="form-group">
+                        <label>التصنيف *</label>
+                        <div class="choice-grid" id="type-choices"></div>
+                        <input type="hidden" id="property-type">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>نوع العملية *</label>
+                            <div class="seg" id="category-seg">
+                                <button type="button" data-val="للبيع"><i class="fas fa-tag"></i> للبيع</button>
+                                <button type="button" data-val="للإيجار"><i class="fas fa-key"></i> للإيجار</button>
+                            </div>
+                            <input type="hidden" id="property-category">
+                        </div>
+                        <div class="form-group">
+                            <label>الحالة *</label>
+                            <div class="seg" id="status-seg">
+                                <button type="button" data-val="available" class="active">متاح</button>
+                                <button type="button" data-val="sold">تم البيع</button>
+                                <button type="button" data-val="rented">تم التأجير</button>
+                            </div>
+                            <input type="hidden" id="property-status" value="available">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="property-code">رمز العقار <small>يُقترح تلقائياً من التصنيف، ويمكنك تغييره</small></label>
+                        <input type="text" id="property-code" placeholder="مثل: V101" dir="ltr" maxlength="20">
+                    </div>
+                </section>
+
+                <!-- ===== الخطوة 2: التفاصيل والموقع ===== -->
+                <section class="wiz-pane" data-pane="2">
+                    <p class="wiz-hint">السعر والمساحة والموقع والوكيل الذي يستقبل الاستفسارات.</p>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="property-price">السعر (ر.س) *</label>
+                            <input type="text" id="property-price" placeholder="مثال: 850000" inputmode="numeric" dir="ltr">
+                            <small class="field-hint" id="price-preview"></small>
+                        </div>
+                        <div class="form-group">
+                            <label for="property-area">المساحة (م²) *</label>
+                            <input type="number" id="property-area" placeholder="مثال: 375" inputmode="numeric" dir="ltr" min="0">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="property-location">الحي والمدينة *</label>
+                        <input type="text" id="property-location" placeholder="مثال: الرياض - حي النرجس">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="maps-link"><i class="fas fa-link"></i> رابط قوقل ماب <small>يُحفظ مع العقار ويفتحه الزائر بضغطة، ويحدد الموقع على الخريطة إن أمكن</small></label>
+                        <div class="media-add-row">
+                            <input type="url" id="maps-link" placeholder="https://maps.google.com/... أو https://maps.app.goo.gl/..." dir="ltr" autocomplete="off">
+                            <button type="button" class="btn btn-primary" id="maps-link-btn" aria-label="استخراج الموقع"><i class="fas fa-location-dot"></i></button>
+                        </div>
+                        <small class="field-hint" id="maps-link-hint"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>الموقع على الخريطة <small>أو اضغط على الخريطة لتحديد الموقع، أو استخدم «موقعي»</small></label>
+                        <div class="pick-map" id="pick-map"></div>
+                        <div class="pick-tools">
+                            <button type="button" class="btn btn-outline btn-sm" id="pick-locate"><i class="fas fa-location-crosshairs"></i> موقعي</button>
+                            <span class="pick-coords" id="pick-coords"><i class="fas fa-map-pin"></i> لم يُحدد بعد</span>
+                            <button type="button" class="btn-link" id="pick-clear" hidden>مسح</button>
+                        </div>
+                        <input type="hidden" id="property-lat">
+                        <input type="hidden" id="property-lng">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="property-agent"><i class="fas fa-user-tie"></i> الموظف المسؤول عن العقار <small>يستطيع تعديل هذا العقار من لوحته</small></label>
+                        <select id="property-agent"><option value="">بدون موظف (المدير فقط)</option></select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="property-agent-name">اسم الوكيل (يظهر للزائر)</label>
+                            <input type="text" id="property-agent-name" placeholder="من يستقبل الاستفسارات">
+                        </div>
+                        <div class="form-group">
+                            <label for="property-agent-phone">جوال الوكيل (واتساب) *</label>
+                            <input type="tel" id="property-agent-phone" placeholder="9665xxxxxxxx" dir="ltr" inputmode="tel">
+                        </div>
+                    </div>
+
+                    <div class="license-box">
+                        <div class="license-head"><i class="fas fa-certificate"></i><b>الترخيص النظامي للإعلان</b><small>مطلوب من الهيئة العامة للعقار قبل نشر الإعلان</small></div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="property-ad-license">رقم ترخيص الإعلان</label>
+                                <input type="text" id="property-ad-license" placeholder="من منصة الهيئة العامة للعقار" dir="ltr" inputmode="numeric" maxlength="30">
+                            </div>
+                            <div class="form-group">
+                                <label for="property-ad-expiry">ينتهي الترخيص في</label>
+                                <input type="date" id="property-ad-expiry" dir="ltr">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="property-fal">رخصة فال للمعلن <small id="fal-default-hint">اتركه فارغاً لاستخدام رخصة المنشأة من الإعدادات</small></label>
+                            <input type="text" id="property-fal" placeholder="رقم رخصة فال" dir="ltr" inputmode="numeric" maxlength="20">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="property-description">الوصف <small>اختياري</small></label>
+                        <textarea id="property-description" placeholder="اكتب ما يميز العقار: التشطيب، الواجهة، عمر البناء..." rows="3"></textarea>
+                    </div>
+                </section>
+
+                <!-- ===== الخطوة 3: الوسائط ===== -->
+                <section class="wiz-pane" data-pane="3">
+                <p class="wiz-hint">الصورة الأولى هي الرئيسية التي تظهر على البطاقة. يمكنك الرفع من الجهاز أو لصق رابط.</p>
+                <!-- الصور -->
+                <div class="form-group">
+                    <label><i class="fas fa-images"></i> صور العقار <small id="images-count-badge">(0)</small></label>
+                    <div class="media-grid" id="images-grid"></div>
+                    <div class="media-add-row">
+                        <input type="url" id="new-image-url" placeholder="الصق رابط صورة (https://...)" dir="ltr">
+                        <button type="button" class="btn btn-primary" id="add-image-url-btn" aria-label="إضافة الصورة"><i class="fas fa-plus"></i></button>
+                    </div>
+                    <div class="media-upload-row">
+                        <label class="btn btn-outline media-upload-btn" for="image-file-input">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <span id="image-upload-label">رفع صور من الجهاز</span>
+                        </label>
+                        <input type="file" id="image-file-input" accept="image/*" multiple style="display:none">
+                    </div>
+                </div>
+
+                <!-- الفيديوهات -->
+                <div class="form-group">
+                    <label><i class="fas fa-video"></i> فيديوهات العقار <small id="videos-count-badge">(0)</small></label>
+                    <div class="media-grid" id="videos-grid"></div>
+                    <div class="media-add-row">
+                        <input type="url" id="new-video-url" placeholder="YouTube أو MP4" dir="ltr">
+                        <button type="button" class="btn btn-primary" id="add-video-url-btn" aria-label="إضافة الفيديو"><i class="fas fa-plus"></i></button>
+                    </div>
+                    <div class="media-upload-row">
+                        <label class="btn btn-outline media-upload-btn" for="video-file-input">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <span id="video-upload-label">رفع فيديو من الجهاز</span>
+                        </label>
+                        <input type="file" id="video-file-input" accept="video/*" multiple style="display:none">
+                    </div>
+                </div>
+                </section>
+
+                <!-- ===== الخطوة 4: الخدمات ===== -->
+                <section class="wiz-pane" data-pane="4">
+                <p class="wiz-hint">اختر الخدمات المتوفرة في العقار. لإضافة خدمة دائمة للقائمة استخدم قسم «الخدمات».</p>
+                <!-- المرافق -->
+                <div class="form-group">
+                    <label><i class="fas fa-check-square"></i> المرافق والخدمات <small id="amenities-count-badge">(0)</small></label>
+                    <div class="amen-tools">
+                        <input type="search" id="amenities-filter" placeholder="بحث في الخدمات..." autocomplete="off">
+                        <button type="button" class="btn-link" id="amenities-clear">إلغاء التحديد</button>
+                    </div>
+                    <div class="amenities-grid" id="amenities-grid"></div>
+                    <div class="amenity-add-row">
+                        <input type="text" id="new-amenity-input" placeholder="خدمة خاصة بهذا العقار فقط..." maxlength="30">
+                        <button type="button" class="btn btn-primary" id="add-amenity-btn" aria-label="إضافة المرفق"><i class="fas fa-plus"></i></button>
+                    </div>
+                </div>
+
+                <!-- ملخص قبل الحفظ -->
+                <div class="wiz-summary" id="wiz-summary"></div>
+                </section>
+            </form>
+        </div>
+        <div class="modal-footer wiz-footer">
+            <button class="btn btn-outline" id="cancel-property">إلغاء</button>
+            <button class="btn btn-outline" id="wiz-prev" hidden><i class="fas fa-arrow-right"></i><span>السابق</span></button>
+            <button class="btn btn-primary" id="wiz-next"><span>التالي</span><i class="fas fa-arrow-left"></i></button>
+            <button class="btn btn-primary" id="save-property" hidden><i class="fas fa-save"></i><span>حفظ</span></button>
+        </div>
+    </div>
+</div>
+
+<!-- ============ ADD CATEGORY MODAL ============ -->
+<div class="modal" id="category-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>إضافة تصنيف جديد</h3>
+            <button class="close-modal" id="close-category-modal" aria-label="إغلاق"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label for="new-category-name">اسم التصنيف *</label>
+                <input type="text" id="new-category-name" placeholder="مثال: مزارع، شاليهات، مكاتب" maxlength="30">
+            </div>
+            <div class="form-group">
+                <label for="new-category-icon">أيقونة</label>
+                <select id="new-category-icon">
+                    <option value="fa-tag">🏷️ وسام</option>
+                    <option value="fa-house">🏠 منزل</option>
+                    <option value="fa-building">🏢 بناء</option>
+                    <option value="fa-store">🏪 متجر</option>
+                    <option value="fa-map-location-dot">🗺️ خريطة</option>
+                    <option value="fa-warehouse">🏭 مستودع</option>
+                    <option value="fa-umbrella-beach">🏖️ شاليه</option>
+                    <option value="fa-tractor">🚜 مزرعة</option>
+                    <option value="fa-briefcase">💼 مكتب</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" id="cancel-category">إلغاء</button>
+            <button class="btn btn-primary" id="save-category"><i class="fas fa-save"></i><span>إضافة</span></button>
+        </div>
+    </div>
+</div>
+
+<!-- ============ ANALYTICS MODAL ============ -->
+<div class="modal" id="analytics-modal">
+    <div class="modal-content large">
+        <div class="modal-header">
+            <h3><i class="fas fa-chart-line" style="color:var(--accent-bright)"></i> تحليل التسويق</h3>
+            <button class="close-modal" id="close-analytics-modal" aria-label="إغلاق"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body" id="analytics-body"></div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" id="analytics-close-btn">إغلاق</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============ AMENITY MODAL ============ -->
+<div class="modal" id="amenity-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="amenity-modal-title">خدمة جديدة</h3>
+            <button class="close-modal" id="close-amenity-modal" aria-label="إغلاق"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="amenity-key">
+            <div class="form-group">
+                <label for="amenity-label">اسم الخدمة *</label>
+                <input type="text" id="amenity-label" placeholder="مثال: صالة رياضية، ملحق خارجي، خزان مياه" maxlength="40">
+            </div>
+            <div class="form-group">
+                <label>الأيقونة *</label>
+                <div class="icon-picker" id="icon-picker"></div>
+            </div>
+            <div class="amen-preview" id="amen-preview"><i class="ph ph-check-circle"></i><span>معاينة الخدمة</span></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" id="cancel-amenity">إلغاء</button>
+            <button class="btn btn-primary" id="save-amenity"><i class="fas fa-save"></i><span>حفظ</span></button>
+        </div>
+    </div>
+</div>
+
+<div class="alert-container" id="alert-container"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+<script src="admin.js"></script>
+
+<!-- تموّج اللمس (تأثير بصري فقط، لا يمس منطق الأدمن) -->
+<script>
+(function () {
+    'use strict';
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    var SEL = '.btn,.icon-btn,.quick-action-btn,.nav-item,.category-chip,.btn-add-category,.property-action-btn,.close-modal,.amenity-item';
+
+    document.addEventListener('pointerdown', function (e) {
+        var el = e.target && e.target.closest ? e.target.closest(SEL) : null;
+        if (!el || el.disabled) return;
+
+        var r = el.getBoundingClientRect();
+        var size = Math.max(r.width, r.height) * 2.2;
+        var fx = document.createElement('ripple-fx');
+        fx.style.width = fx.style.height = size + 'px';
+        fx.style.left = (e.clientX - r.left - size / 2) + 'px';
+        fx.style.top = (e.clientY - r.top - size / 2) + 'px';
+        el.appendChild(fx);
+        fx.addEventListener('animationend', function () { fx.remove(); });
+    }, { passive: true });
+})();
+</script>
+
+</body>
+</html>
