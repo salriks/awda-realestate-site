@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<!-- مولّدة تلقائياً من index.html بواسطة build_pages.py — لا تعدّلها يدوياً -->
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#FFFFFF">
+    <meta name="color-scheme" content="light dark">
+    <meta name="description" content="عودة للعقار — عقارات مختارة للبيع والإيجار، بصورها وموقعها وتواصل مباشر مع الوكيل.">
+    <title>الخريطة — عودة للعقار</title>
+    <script>/* الوضع النهاري افتراضي؛ الليلي فقط إن اختاره الزائر */(function(){var t='light';try{if(localStorage.getItem('awda_theme')==='dark')t='dark';}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="najdi.css">
+</head>
+<body data-page="map">
+
+<!-- خلفية حية -->
+<div class="aurora" id="aurora" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
+<!-- شاشة الافتتاح -->
+<div class="splash" id="splash" aria-hidden="true"></div>
+
+<!-- الترويسة -->
+<header class="app-header" id="app-header">
+    <div class="header-row">
+        <div class="brand" id="home-logo-btn" role="button" tabindex="0" aria-label="الرئيسية">
+            <div class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none"><path d="M6 23.5 24 7l18 16.5V39a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="currentColor"/><path class="door" d="M19 42V29a5 5 0 0 1 10 0v13z" fill="#fff"/></svg>
+            </div>
+            <div class="brand-text">
+                <span class="brand-name">عودة</span>
+                <span class="brand-sub">للعقار</span>
+            </div>
+        </div>
+
+        <nav class="main-nav" aria-label="القائمة الرئيسية">
+            <a href="index.html" data-pg="home">الرئيسية</a>
+            <a href="properties.html" data-pg="properties">العقارات</a>
+            <a href="map.html" data-pg="map">الخريطة</a>
+            <a href="about.html" data-pg="about">لماذا نحن</a>
+            <a href="contact.html" data-pg="contact">تواصل معنا</a>
+        </nav>
+
+        <div class="header-actions">
+            <button class="icon-btn" id="theme-btn" aria-label="الوضع النهاري / الليلي"><i class="ph ph-moon"></i></button>
+            <button class="icon-btn" id="favorites-btn" aria-label="المفضلة">
+                <i class="ph ph-heart"></i>
+                <span class="notif-badge" id="fav-count" hidden>0</span>
+            </button>
+            <button class="icon-btn" id="profile-btn" aria-label="حسابي">
+                <i class="ph ph-user-circle" id="profile-btn-icon"></i>
+                <span class="avatar-mini" id="profile-btn-initial" hidden></span>
+            </button>
+            <a class="login-cta" id="header-login" href="log.html">تسجيل الدخول</a>
+            <button class="icon-btn menu-btn" id="menu-btn" aria-label="القائمة" aria-expanded="false" aria-controls="mobile-menu"><i class="ph ph-list"></i></button>
+        </div>
+    </div>
+
+    <!-- قائمة الجوال -->
+    <nav class="mobile-menu" id="mobile-menu" aria-label="القائمة" hidden>
+        <a href="index.html" data-pg="home"><i class="ph ph-house"></i> الرئيسية</a>
+        <a href="properties.html" data-pg="properties"><i class="ph ph-buildings"></i> العقارات</a>
+        <a href="map.html" data-pg="map"><i class="ph ph-map-trifold"></i> الخريطة</a>
+        <a href="about.html" data-pg="about"><i class="ph ph-seal-check"></i> لماذا نحن</a>
+        <a href="contact.html" data-pg="contact"><i class="ph ph-phone"></i> تواصل معنا</a>
+        <a href="log.html" class="mm-login" id="menu-login"><i class="ph ph-sign-in"></i> تسجيل الدخول</a>
+    </nav>
+</header>
+
+<main class="page">
+
+    <section class="hero" id="hero">
+        <div class="hero-bg" aria-hidden="true"></div>
+        <div class="hero-inner">
+            <p class="hero-hello" hidden><span id="hero-greeting">أهلاً</span> <b id="welcome-name">بك</b></p>
+            <div class="page-heading">
+                <nav class="crumbs" aria-label="مسار الصفحة"><a href="index.html">الرئيسية</a><i class="ph ph-caret-left"></i><b id="crumb-cur"></b></nav>
+                <h1 class="page-h1" id="page-h1"></h1>
+                <p class="page-p" id="page-p"></p>
+            </div>
+            <h1 class="hero-title">عقارات مختارة بعناية،<br>وبيتك القادم يبدأ من هنا</h1>
+            <p class="hero-sub">فلل وشقق وأراضٍ للبيع والإيجار، بصورها وموقعها على الخريطة، وتواصل مباشر مع الوكيل.</p>
+
+            <form class="hero-search" id="hero-search" autocomplete="off">
+                <div class="search-wrap">
+                    <div class="search-bar">
+                        <i class="ph ph-magnifying-glass search-icon"></i>
+                        <input type="search" class="search-input" id="search-input"
+                               placeholder="ابحث بالحي أو المدينة أو رمز العقار" autocomplete="off" enterkeyhint="search">
+                        <button type="button" class="search-clear-btn" id="search-clear" aria-label="مسح"><i class="ph-bold ph-x"></i></button>
+                        <button type="button" class="search-filter-btn" id="filter-toggle-btn" aria-label="فلاتر إضافية" title="فلاتر إضافية">
+                            <i class="ph ph-sliders-horizontal"></i>
+                            <span class="active-filters-count" id="active-filters-count" hidden>0</span>
+                        </button>
+                    </div>
+                    <div class="search-suggestions" id="search-suggestions"></div>
+                </div>
+                <div class="hs-row">
+                    <label class="hs-field"><span>نوع العقار</span>
+                        <select id="hs-type"><option value="all">جميع الأنواع</option></select></label>
+                    <label class="hs-field"><span>العملية</span>
+                        <select id="hs-deal"><option value="">بيع وإيجار</option><option value="للبيع">للبيع</option><option value="للإيجار">للإيجار</option></select></label>
+                    <label class="hs-field"><span>أقل سعر</span>
+                        <input id="hs-min" type="number" inputmode="numeric" min="0" placeholder="ريال"></label>
+                    <label class="hs-field"><span>أعلى سعر</span>
+                        <input id="hs-max" type="number" inputmode="numeric" min="0" placeholder="ريال"></label>
+                    <button type="submit" class="hs-submit"><i class="ph ph-magnifying-glass"></i><span>بحث</span></button>
+                </div>
+            </form>
+
+            <div class="hero-stats" id="hero-stats"></div>
+        </div>
+    </section>
+
+    <!-- تصنيف العقارات (شريط بنمط نجدي) -->
+    <section class="cats-band" id="cats-band">
+        <div class="band-pattern" aria-hidden="true"></div>
+        <div class="section-head center on-dark">
+            <h2>تصنيف العقارات</h2>
+            <p>اختر التصنيف لعرض عقاراته مباشرة</p>
+        </div>
+        <div class="cats-bar" id="cats-bar">
+            <div class="cats-scroll" id="filter-chips"></div>
+        </div>
+        <div class="band-pattern" aria-hidden="true"></div>
+    </section>
+
+    <section class="featured" id="featured-section" hidden>
+        <div class="section-head center">
+            <h2>أحدث العقارات</h2>
+            <p>آخر ما أُضيف إلى المنصة</p>
+        </div>
+        <div class="swiper feat-swiper" id="feat-swiper">
+            <div class="swiper-wrapper" id="feat-wrapper"></div>
+        </div>
+    </section>
+
+    <!-- الأكثر رواجاً -->
+    <section class="trending" id="trending-section" hidden>
+        <div class="trend-block" id="trend-favs-wrap">
+            <div class="section-head"><h2>الأكثر تفضيلاً</h2></div>
+            <div class="trend-row" id="trend-favs"></div>
+        </div>
+        <div class="trend-block" id="trend-shares-wrap">
+            <div class="section-head"><h2>الأكثر مشاركة</h2></div>
+            <div class="trend-row" id="trend-shares"></div>
+        </div>
+    </section>
+
+    <div class="home-more">
+        <a class="btn-more" href="properties.html">عرض جميع العقارات <i class="ph ph-arrow-left"></i></a>
+    </div>
+
+    <div class="results-toolbar" id="results-toolbar">
+        <div class="results-info">
+            <h2 class="section-title">جميع العقارات</h2>
+            <span class="results-count" id="results-count">0 عقار</span>
+        </div>
+        <div class="toolbar-actions">
+            <div class="sort-dropdown">
+                <button class="toolbar-btn" id="sort-btn">
+                    <i class="ph ph-arrows-down-up"></i>
+                    <span id="sort-label">الأحدث</span>
+                </button>
+                <div class="sort-menu" id="sort-menu">
+                    <button data-sort="newest" class="active">الأحدث</button>
+                    <button data-sort="price-asc">السعر: الأقل أولاً</button>
+                    <button data-sort="price-desc">السعر: الأعلى أولاً</button>
+                    <button data-sort="area-asc">المساحة: الأصغر</button>
+                    <button data-sort="area-desc">المساحة: الأكبر</button>
+                    <button data-sort="views">الأكثر مشاهدة</button>
+                    <button data-sort="favs">الأكثر تفضيلاً</button>
+                    <button data-sort="shares">الأكثر مشاركة</button>
+                </div>
+            </div>
+            <div class="view-toggle">
+                <button class="view-btn active" data-view="grid" aria-label="عرض الشبكة"><i class="ph ph-squares-four"></i></button>
+                <button class="view-btn" data-view="map" aria-label="عرض الخريطة"><i class="ph ph-map-trifold"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="properties-container" id="properties-container"></div>
+    <div class="map-frame" id="map-frame" style="display:none">
+        <div id="properties-map" class="properties-map"></div>
+
+        <!-- شريط التصنيفات العائم (نوع × عملية) -->
+        <div class="map-top" id="map-top">
+            <div class="map-chips" id="map-chips"></div>
+        </div>
+
+        <!-- أزرار التحكم الجانبية -->
+        <div class="map-ctrl" id="map-ctrl">
+            <button class="map-ctrl-btn glass" id="map-list" aria-label="عرض القائمة" title="القائمة"><i class="ph ph-list-bullets"></i></button>
+            <button class="map-ctrl-btn glass" id="map-layers" aria-label="نوع الخريطة" title="نوع الخريطة"><i class="ph ph-stack"></i></button>
+            <button class="map-ctrl-btn glass" id="map-locate" aria-label="موقعي" title="موقعي"><i class="ph ph-crosshair"></i></button>
+            <button class="map-ctrl-btn glass" id="map-fit" aria-label="عرض كل العقارات" title="عرض الكل"><i class="ph ph-corners-out"></i></button>
+        </div>
+
+        <!-- عدّاد العقارات في المنطقة المعروضة -->
+        <div class="map-chip glass" id="map-chip"><i class="ph-fill ph-map-pin"></i><span id="map-chip-text"></span></div>
+
+        <!-- بطاقة العقار المحدد -->
+        <div class="map-card" id="map-card" hidden></div>
+    </div>
+
+    <!-- لماذا عودة للعقار -->
+    <section class="why" id="why">
+        <div class="about-text">
+            <h2>عن عودة للعقار</h2>
+            <p>عودة للعقار منصة تعرض عقارات مختارة للبيع والإيجار: فلل وشقق وأراضٍ ومحلات. لكل عقار صفحة فيها صوره وفيديوهاته، ومساحته ومرافقه، وموقعه على الخريطة، وبيانات ترخيص الإعلان، مع زر للتواصل المباشر مع الوكيل.</p>
+            <div class="steps">
+                <div class="step"><b>1</b><h3>تصفّح</h3><p>ابحث بالنوع والسعر، أو تصفّح الخريطة.</p></div>
+                <div class="step"><b>2</b><h3>اطّلع</h3><p>شاهد الصور والفيديو والمرافق والموقع.</p></div>
+                <div class="step"><b>3</b><h3>تواصل</h3><p>كلّم الوكيل على واتساب بضغطة واحدة.</p></div>
+            </div>
+        </div>
+        <div class="section-head center">
+            <h2>لماذا عودة للعقار</h2>
+            <p>كل ما يحتاجه العميل ليقرر بثقة، في مكان واحد</p>
+        </div>
+        <div class="why-grid">
+            <div class="why-item"><span class="why-ico"><i class="ph ph-seal-check"></i></span><h3>إعلانات مرخّصة</h3><p>رقم ترخيص الإعلان ورخصة فال ظاهرة في صفحة كل عقار.</p></div>
+            <div class="why-item"><span class="why-ico"><i class="ph ph-map-trifold"></i></span><h3>خريطة بالأسعار</h3><p>تصفّح العقارات بأماكنها وأسعارها، واختر الأقرب لك.</p></div>
+            <div class="why-item"><span class="why-ico"><i class="ph ph-images"></i></span><h3>صور وفيديو</h3><p>تفاصيل كاملة لكل عقار: الصور والفيديو والمساحة والمرافق.</p></div>
+            <div class="why-item"><span class="why-ico"><i class="ph ph-whatsapp-logo"></i></span><h3>تواصل مباشر</h3><p>كلّم الوكيل على واتساب بضغطة واحدة، بدون نماذج.</p></div>
+        </div>
+    </section>
+
+    <!-- تواصل معنا -->
+    <section class="contact" id="contact">
+        <div class="contact-grid">
+            <div class="contact-info">
+                <h2>بيانات التواصل</h2>
+                <p class="c-lead">أرسل لنا استفسارك وسنعاود التواصل معك، أو افتح صفحة أي عقار وتواصل مع وكيله مباشرة عبر واتساب.</p>
+                <p class="f-line" id="c-office" hidden><i class="ph ph-buildings"></i><span></span></p>
+                <p class="f-line" id="c-fal" hidden><i class="ph ph-identification-badge"></i><span></span></p>
+                <p class="f-line" id="c-unified" hidden><i class="ph ph-hash"></i><span></span></p>
+                <a class="btn-more ghost" href="properties.html">تصفّح العقارات <i class="ph ph-arrow-left"></i></a>
+            </div>
+            <form class="contact-form" id="contact-form" novalidate>
+                <h2>أرسل استفسارك</h2>
+                <label class="hs-field"><span>الاسم</span><input id="cf-name" type="text" autocomplete="name" required maxlength="80"></label>
+                <label class="hs-field"><span>رقم الجوال</span><input id="cf-phone" type="tel" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" required maxlength="20"></label>
+                <label class="hs-field"><span>رسالتك</span><textarea id="cf-msg" rows="4" maxlength="800" placeholder="مثال: أبحث عن فيلا في شمال الرياض بحدود مليوني ريال"></textarea></label>
+                <button type="submit" class="hs-submit" id="cf-send"><i class="ph ph-paper-plane-tilt"></i><span>إرسال</span></button>
+                <p class="cf-note" id="cf-note" aria-live="polite"></p>
+            </form>
+        </div>
+    </section>
+</main>
+
+<!-- التذييل -->
+<footer class="site-footer" id="site-footer">
+    <div class="footer-inner">
+        <div class="f-brand">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M6 23.5 24 7l18 16.5V39a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="currentColor"/><path d="M19 42V29a5 5 0 0 1 10 0v13z" fill="#fff"/></svg></div>
+                <div class="brand-text"><span class="brand-name">عودة</span><span class="brand-sub">للعقار</span></div>
+            </div>
+            <p>منصة لعرض العقارات للبيع والإيجار، بصورها وموقعها وتواصل مباشر مع الوكيل.</p>
+        </div>
+        <div class="f-col">
+            <h4>روابط</h4>
+            <a href="index.html">الرئيسية</a>
+            <a href="properties.html">العقارات</a>
+            <a href="map.html">الخريطة</a>
+            <a href="about.html">لماذا نحن</a>
+            <a href="contact.html">تواصل معنا</a>
+            <a href="log.html">تسجيل الدخول</a>
+        </div>
+        <div class="f-col">
+            <h4>تواصل معنا</h4>
+            <p class="f-line" id="f-office" hidden><i class="ph ph-buildings"></i><span></span></p>
+            <p class="f-line" id="f-fal" hidden><i class="ph ph-identification-badge"></i><span></span></p>
+            <p class="f-line" id="f-unified" hidden><i class="ph ph-hash"></i><span></span></p>
+            <p class="f-line"><i class="ph ph-whatsapp-logo"></i><span>للتواصل مع الوكيل افتح صفحة العقار واضغط «تواصل عبر واتساب»</span></p>
+        </div>
+    </div>
+    <div class="f-bottom">© <span id="f-year"></span> عودة للعقار. جميع الحقوق محفوظة.</div>
+</footer>
+
+<!-- شريط المقارنة العائم -->
+<div class="compare-bar" id="compare-bar" hidden>
+    <div class="compare-thumbs" id="compare-thumbs"></div>
+    <span class="compare-label">اختر حتى 3 للمقارنة</span>
+    <button class="btn btn-primary btn-sm" id="compare-open-btn"><i class="ph ph-scales"></i> قارن</button>
+    <button class="btn-icon-sm" id="compare-clear-btn" aria-label="مسح"><i class="ph-bold ph-x"></i></button>
+</div>
+
+<!-- شريط التنقل السفلي -->
+<nav class="bottom-nav" id="bottom-nav" aria-label="التنقل">
+    <span class="nav-pill" id="nav-pill"></span>
+    <button class="nav-item active" data-nav="home" data-icon="house-line"><i class="ph-fill ph-house-line"></i><span>الرئيسية</span></button>
+    <button class="nav-item" data-nav="map" data-icon="map-pin-area"><i class="ph ph-map-pin-area"></i><span>الخريطة</span></button>
+    <button class="nav-item" data-nav="profile" data-icon="user-circle"><i class="ph ph-user-circle"></i><span>حسابي</span></button>
+</nav>
+
+<div class="backdrop" id="backdrop"></div>
+
+<!-- ورقة الحساب -->
+<div class="sheet sheet-profile" id="profile-sheet">
+    <div class="sheet-handle"></div>
+
+    <div class="profile-hero">
+        <button class="close-btn" id="profile-close" aria-label="إغلاق"><i class="ph-bold ph-x"></i></button>
+        <div class="avatar" id="profile-avatar"><span id="profile-initial">؟</span></div>
+        <div class="profile-meta">
+            <small class="profile-role" id="profile-role">مرحباً بك</small>
+            <h3 id="profile-name">زائر</h3>
+            <p id="profile-email" dir="ltr"></p>
+        </div>
+    </div>
+
+    <div class="profile-stats">
+        <div class="pstat"><i class="ph-fill ph-heart"></i><b id="pf-fav-count">0</b><small>في المفضلة</small></div>
+        <div class="pstat"><i class="ph-fill ph-scales"></i><b id="pf-cmp-count">0</b><small>للمقارنة</small></div>
+    </div>
+
+    <div class="sheet-body">
+        <div class="sub-head"><h4><i class="ph-fill ph-heart"></i> مفضلتي</h4></div>
+        <div class="fav-list" id="favorites-body"></div>
+    </div>
+
+    <div class="sheet-footer">
+        <a class="btn btn-primary" id="login-link" href="log.html" hidden><i class="ph-bold ph-sign-in"></i> تسجيل الدخول</a>
+        <button class="btn btn-danger" id="logout-btn" hidden><i class="ph-bold ph-sign-out"></i> <span>تسجيل الخروج</span></button>
+    </div>
+</div>
+
+<!-- ورقة الفلاتر -->
+<div class="sheet" id="filter-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+        <h3>فلترة العقارات</h3>
+        <button class="close-btn" id="filter-sheet-close" aria-label="إغلاق"><i class="ph-bold ph-x"></i></button>
+    </div>
+    <div class="sheet-body">
+        <div class="filter-group">
+            <label>التصنيف</label>
+            <div class="chips-grid" id="filter-categories"></div>
+        </div>
+        <div class="filter-group">
+            <label>نوع العملية</label>
+            <div class="chips-grid" id="filter-transactions">
+                <button class="chip-option" data-val="للبيع"><i class="ph ph-tag"></i> للبيع</button>
+                <button class="chip-option" data-val="للإيجار"><i class="ph ph-key"></i> للإيجار</button>
+            </div>
+        </div>
+        <div class="filter-group">
+            <label>نطاق السعر (ر.س)</label>
+            <div class="range-row">
+                <input type="number" id="filter-min-price" placeholder="من" inputmode="numeric">
+                <input type="number" id="filter-max-price" placeholder="إلى" inputmode="numeric">
+            </div>
+        </div>
+        <div class="filter-group">
+            <label>نطاق المساحة (م²)</label>
+            <div class="range-row">
+                <input type="number" id="filter-min-area" placeholder="من" inputmode="numeric">
+                <input type="number" id="filter-max-area" placeholder="إلى" inputmode="numeric">
+            </div>
+        </div>
+    </div>
+    <div class="sheet-footer">
+        <button class="btn btn-outline" id="filter-reset-btn">إعادة تعيين</button>
+        <button class="btn btn-primary" id="filter-apply-btn"><i class="ph-bold ph-check"></i> تطبيق</button>
+    </div>
+</div>
+
+<!-- ورقة المقارنة -->
+<div class="sheet sheet-tall" id="compare-modal">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+        <h3><i class="ph ph-scales" style="color:var(--accent-bright)"></i> مقارنة العقارات</h3>
+        <button class="close-btn" id="compare-close" aria-label="إغلاق"><i class="ph-bold ph-x"></i></button>
+    </div>
+    <div class="compare-grid" id="compare-grid"></div>
+</div>
+
+<!-- ورقة المشاركة -->
+<div class="sheet sheet-top" id="share-modal">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+        <h3>مشاركة العقار</h3>
+        <button class="close-btn" id="share-close" aria-label="إغلاق"><i class="ph-bold ph-x"></i></button>
+    </div>
+    <div class="share-options">
+        <button class="share-option whatsapp-share" data-type="whatsapp"><i class="ph-fill ph-whatsapp-logo"></i><span>واتساب</span></button>
+        <button class="share-option telegram-share" data-type="telegram"><i class="ph-fill ph-telegram-logo"></i><span>تيليجرام</span></button>
+        <button class="share-option link-share" data-type="link"><i class="ph ph-link-simple"></i><span>نسخ الرابط</span></button>
+    </div>
+</div>
+
+<!-- صفحة تفاصيل العقار -->
+<div class="preview-overlay" id="preview-overlay">
+    <div class="preview">
+        <div class="preview-topbar" id="preview-topbar">
+            <button class="round-btn" id="preview-close" aria-label="رجوع"><i class="ph-bold ph-arrow-right"></i></button>
+            <div class="topbar-price" id="topbar-price"></div>
+            <div class="preview-topbar-actions">
+                <button class="round-btn" id="preview-compare-btn" aria-label="مقارنة"><i class="ph ph-scales"></i></button>
+                <button class="round-btn" id="preview-share-btn" aria-label="مشاركة"><i class="ph ph-share-network"></i></button>
+                <button class="round-btn" id="preview-favorite-btn" aria-label="المفضلة"><i class="ph ph-heart"></i></button>
+            </div>
+        </div>
+        <div class="preview-content"></div>
+        <div class="preview-contact" id="preview-contact"></div>
+    </div>
+</div>
+
+<div class="app-toast" id="app-toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-client.js"></script>
+<script src="script.js"></script>
+
+</body>
+</html>

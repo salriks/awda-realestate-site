@@ -11,9 +11,10 @@
     var MAX_COMPARE = 3;
     // صورة بديلة محلية (خدمة via.placeholder.com متوقفة)
     var NO_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><rect width="800" height="600" fill="#221D2E"/>' +
-        '<path d="M300 330 400 240l100 90v120H300z" fill="#2A2438" stroke="#4A4259" stroke-width="8" stroke-linejoin="round"/>' +
-        '<rect x="375" y="380" width="50" height="70" rx="6" fill="#FFC56B" opacity=".7"/></svg>');
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><rect width="800" height="600" fill="#EFEAE1"/>' +
+        '<path d="M310 330 400 252l90 78v112H310z" fill="#E4DCCD" stroke="#B9A88A" stroke-width="7" stroke-linejoin="round"/>' +
+        '<rect x="378" y="378" width="44" height="64" rx="5" fill="#736348" opacity=".55"/>' +
+        '<text x="400" y="505" text-anchor="middle" font-family="Almarai, sans-serif" font-size="30" fill="#9A8B70">لا توجد صورة</text></svg>');
     window.addEventListener('error', function (e) {
         var t = e.target;
         if (t && t.tagName === 'IMG' && t.src !== NO_IMG) t.src = NO_IMG;
@@ -81,11 +82,11 @@
 
     function num(s) { return s ? (parseInt(String(s).replace(/[^\d]/g, ''), 10) || 0) : 0; }
 
-    /* الوضع النهاري / الليلي (الافتراضي ليلي) */
-    function currentTheme() { try { return localStorage.getItem('awda_theme') === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; } }
+    /* الوضع النهاري / الليلي (الافتراضي نهاري) */
+    function currentTheme() { try { return localStorage.getItem('awda_theme') === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } }
     function applyTheme(t) {
         document.documentElement.setAttribute('data-theme', t);
-        var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', t === 'light' ? '#F6F4FA' : '#14111B');
+        var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', t === 'light' ? '#FFFFFF' : '#14111B');
         var b = $('theme-btn'); if (b) b.innerHTML = t === 'light' ? '<i class="ph ph-moon"></i>' : '<i class="ph ph-sun"></i>';
         try { localStorage.setItem('awda_theme', t); } catch (e) {}
     }
@@ -206,7 +207,11 @@
 
         await Promise.all([loadCategories(), loadProperties(), loadAmenities(), loadSettings()]);
         state.loaded = true;
+        fillHeroTypes();
+        renderFooter();
+        if (PAGE === 'properties') readUrlFilters();
         applyFilters();
+        if (PAGE === 'map') setView('map');
 
         setTimeout(hideSplash, Math.max(0, 1300 - (Date.now() - t0)));
     }
@@ -405,6 +410,7 @@
 
         var first = u ? u.name.split(' ')[0].substring(0, 20) : 'زائر';
         var nEl = $('welcome-name'); if (nEl) nEl.textContent = first;
+        ['header-login', 'menu-login'].forEach(function (id) { var a = $(id); if (a) a.hidden = !!u; });
 
         var initial = u ? (Array.from(u.name)[0] || '؟').toUpperCase() : '';
         var ic = $('profile-btn-icon'), ini = $('profile-btn-initial');
@@ -590,6 +596,8 @@
             if (c) onMapChip(c.dataset.mchip);
         });
 
+        bindSite();
+
         var logo = $('home-logo-btn');
         logo.onclick = goHome;
         logo.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } };
@@ -613,7 +621,149 @@
         document.addEventListener('click', onGlobalClick);
     }
 
+    /* ============================================================
+       الواجهة: البحث الرئيسي، القائمة، الروابط، التذييل
+       ============================================================ */
+    function scrollToResults() {
+        var t = $('results-toolbar');
+        if (!t) return;
+        var y = t.getBoundingClientRect().top + (window.scrollY || 0) - 76;
+        try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, y); }
+    }
+
+    function fillHeroTypes() {
+        var sel = $('hs-type');
+        if (!sel) return;
+        var cur = sel.value || 'all';
+        sel.innerHTML = '<option value="all">جميع الأنواع</option>' +
+            state.categories.map(function (c) { return '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>'; }).join('');
+        sel.value = cur;
+    }
+
+    function syncHeroSearch() {
+        var f = state.filters;
+        if ($('hs-type')) $('hs-type').value = f.category || 'all';
+        if ($('hs-deal')) $('hs-deal').value = f.transaction || '';
+        if ($('hs-min')) $('hs-min').value = f.minPrice || '';
+        if ($('hs-max')) $('hs-max').value = f.maxPrice || '';
+    }
+
+    // الصفحة الحالية (index / properties / map / about / contact)
+    var PAGE = (document.body && document.body.dataset.page) || 'home';
+    var PAGE_META = {
+        properties: { t: 'العقارات', p: 'جميع العقارات المتاحة للبيع والإيجار، ابحث بالنوع والسعر أو بالحي.' },
+        map: { t: 'الخريطة', p: '' },
+        about: { t: 'لماذا عودة للعقار', p: 'منصة تجمع ما يحتاجه العميل ليقرر بثقة.' },
+        contact: { t: 'تواصل معنا', p: 'أرسل استفسارك أو تواصل مع وكيل العقار مباشرة.' }
+    };
+
+    // فلاتر قادمة من الرابط (البحث من الرئيسية أو الضغط على تصنيف)
+    function readUrlFilters() {
+        var q = new URLSearchParams(window.location.search), f = state.filters;
+        if (q.get('type')) f.category = q.get('type');
+        if (q.get('deal')) f.transaction = q.get('deal');
+        if (q.get('min')) f.minPrice = parseInt(q.get('min'), 10) || 0;
+        if (q.get('max')) f.maxPrice = parseInt(q.get('max'), 10) || 0;
+        if (q.get('q')) { f.term = q.get('q'); var si = $('search-input'); if (si) si.value = f.term; }
+    }
+
+    function goProperties(params) {
+        var q = new URLSearchParams();
+        Object.keys(params).forEach(function (k) { if (params[k] && params[k] !== 'all') q.set(k, params[k]); });
+        var qs = q.toString();
+        window.location.href = 'properties.html' + (qs ? '?' + qs : '');
+    }
+
+    function onHeroSearch(e) {
+        if (e) e.preventDefault();
+        var vals = {
+            type: $('hs-type').value || 'all', deal: $('hs-deal').value || '',
+            min: parseInt($('hs-min').value, 10) || 0, max: parseInt($('hs-max').value, 10) || 0,
+            q: $('search-input').value.trim()
+        };
+        if (PAGE !== 'properties') return goProperties(vals);
+        var f = state.filters;
+        f.category = vals.type; f.transaction = vals.deal; f.minPrice = vals.min; f.maxPrice = vals.max; f.term = vals.q;
+        $('search-suggestions').classList.remove('show');
+        if (state.view !== 'grid') setView('grid');
+        applyFilters();
+        setTimeout(scrollToResults, 60);
+    }
+
+    function toggleMenu(open) {
+        var m = $('mobile-menu'), b = $('menu-btn');
+        if (!m || !b) return;
+        var show = typeof open === 'boolean' ? open : m.hidden;
+        m.hidden = !show;
+        b.setAttribute('aria-expanded', show ? 'true' : 'false');
+        b.innerHTML = show ? '<i class="ph ph-x"></i>' : '<i class="ph ph-list"></i>';
+    }
+
+    function applyPageChrome() {
+        document.querySelectorAll('[data-pg]').forEach(function (a) { a.classList.toggle('active', a.dataset.pg === PAGE); });
+        var m = PAGE_META[PAGE];
+        if (m) {
+            $('page-h1').textContent = m.t; $('crumb-cur').textContent = m.t; $('page-p').textContent = m.p;
+            document.title = m.t + ' — عودة للعقار';
+        }
+        if (PAGE === 'map') { var st = document.querySelector('.results-toolbar .section-title'); if (st) st.textContent = 'العقارات على الخريطة'; }
+        if (PAGE === 'about') {
+            var wh = document.querySelector('#why > .section-head h2'), wp = document.querySelector('#why > .section-head p');
+            if (wh) wh.textContent = 'مزايا المنصة'; if (wp) wp.textContent = '';
+        }
+    }
+
+    function bindSite() {
+        applyPageChrome();
+        var form = $('hero-search');
+        if (form) form.addEventListener('submit', onHeroSearch);
+        var mb = $('menu-btn');
+        if (mb) mb.onclick = function (e) { e.stopPropagation(); toggleMenu(); };
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('#mobile-menu') && !e.target.closest('#menu-btn')) toggleMenu(false);
+        });
+        var chips = $('filter-chips');
+        if (chips) chips.addEventListener('click', function (e) {
+            var t = e.target.closest('.cat-tile');
+            if (!t) return;
+            // في الرئيسية: التصنيف يفتح صفحة العقارات مفلترة؛ في صفحة العقارات: فلترة في مكانها
+            if (PAGE === 'home') { e.stopPropagation(); goProperties({ type: t.dataset.id }); }
+            else setTimeout(scrollToResults, 80);
+        }, true);
+        // زر «القائمة» داخل الخريطة يفتح صفحة العقارات
+        if (PAGE === 'map') { var ml = $('map-list'); if (ml) setTimeout(function () { ml.onclick = function () { window.location.href = 'properties.html'; }; }, 0); }
+        var cf = $('contact-form'); if (cf) cf.addEventListener('submit', onContactSubmit);
+        var y = $('f-year'); if (y) y.textContent = new Date().getFullYear();
+    }
+
+    async function onContactSubmit(e) {
+        e.preventDefault();
+        var name = $('cf-name').value.trim(), phone = $('cf-phone').value.replace(/[\s\-()]/g, ''), msg = $('cf-msg').value.trim();
+        var note = $('cf-note'), btn = $('cf-send');
+        note.className = 'cf-note';
+        if (name.length < 2) { note.textContent = 'اكتب اسمك'; note.classList.add('err'); return; }
+        if (!/^\+?\d{9,15}$/.test(phone)) { note.textContent = 'اكتب رقم جوال صحيح'; note.classList.add('err'); return; }
+        if (!window.db) { note.textContent = 'تعذّر الاتصال، حاول لاحقاً'; note.classList.add('err'); return; }
+        btn.disabled = true;
+        var res = await window.db.from('inquiries').insert([{ name: name, phone: phone, message: msg || null, property_title: 'استفسار عام (صفحة تواصل معنا)' }]);
+        btn.disabled = false;
+        if (res.error) { console.error(res.error); note.textContent = 'تعذّر الإرسال، حاول مرة أخرى'; note.classList.add('err'); return; }
+        $('contact-form').reset();
+        note.textContent = 'وصلنا استفسارك، وسنتواصل معك قريباً.'; note.classList.add('ok');
+    }
+
+    function renderFooter() {
+        var S = state.settings || {};
+        var fal = S.show_fal !== false && S.fal_license ? 'رخصة فال: ' + S.fal_license : '';
+        var set = function (id, txt) { var el = $(id); if (!el) return; el.hidden = !txt; if (txt) el.querySelector('span').textContent = txt; };
+        set('f-office', S.office_name || ''); set('c-office', S.office_name || '');
+        set('f-fal', fal); set('c-fal', fal);
+        var uni = S.unified_number ? 'الرقم الموحد: ' + S.unified_number : '';
+        set('f-unified', uni); set('c-unified', uni);
+    }
+
     function goHome() {
+        if (PAGE !== 'home') { window.location.href = 'index.html'; return; }
         closeAllSheets();
         closePreview();
         if (state.view !== 'grid') setView('grid');
@@ -810,6 +960,7 @@
         });
 
         state.filtered = result;
+        syncHeroSearch();
         renderCats();
         renderStats();
         renderFeatured();
