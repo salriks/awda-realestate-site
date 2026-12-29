@@ -1,5 +1,5 @@
 // ============================================================
-// عودة للعقار — صفحة الدخول (مربوطة بـ Supabase)
+// نجد للعقار — صفحة الدخول (مربوطة بـ Supabase)
 // ============================================================
 (function () {
     'use strict';
@@ -133,10 +133,9 @@
         if (loader) loader.classList.add('hidden');
         $('#auth').classList.add('ready');
         document.body.classList.add('ready');
-        setTimeout(function () { skylineStarted = true; setProgress(progress); }, reduceMotion ? 0 : 2000);
+        skylineStarted = true;
     }
-    window.addEventListener('load', function () { setTimeout(reveal, reduceMotion ? 0 : 2000); });
-    setTimeout(reveal, 4500);
+    reveal();   // بلا شاشة افتتاح، كما في الموقع الرئيسي
 
     /* ============================================================
        3. التبويبات
@@ -191,7 +190,7 @@
         if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s++;
         if (/\d/.test(pw)) s++;
         if (/[^A-Za-z0-9]/.test(pw) || pw.length >= 12) s++;
-        if (pw.length && pw.length < 6) s = Math.min(s, 1);
+        if (pw.length && pw.length < 8) s = Math.min(s, 1);
         return s;
     }
 
@@ -342,7 +341,7 @@
         if (name.length < 2) { setErr(nameI, 'أدخل اسمك الكامل'); ok = false; }
         if (!EMAIL_RE.test(email)) { setErr(emailI, email ? 'صيغة البريد غير صحيحة' : 'أدخل بريدك الإلكتروني'); ok = false; }
         if (!/^\+?\d{9,15}$/.test(phone)) { setErr(phoneI, 'أدخل رقم جوال صحيح'); ok = false; }
-        if (pass.length < 6) { setErr(passI, 'كلمة المرور 6 أحرف على الأقل'); ok = false; }
+        if (pass.length < 8) { setErr(passI, 'كلمة المرور 8 أحرف على الأقل'); ok = false; }
         if (pass2 !== pass) { setErr(pass2I, 'كلمتا المرور غير متطابقتين'); ok = false; }
         if (!terms.checked) {
             var c = terms.closest('.check');
@@ -434,7 +433,7 @@
         var p1 = $('#rp-pass'), p2 = $('#rp-pass2');
         var btn = $('.submit', e.target);
         var ok = true;
-        if (p1.value.length < 6) { setErr(p1, 'كلمة المرور 6 أحرف على الأقل'); ok = false; }
+        if (p1.value.length < 8) { setErr(p1, 'كلمة المرور 8 أحرف على الأقل'); ok = false; }
         if (p2.value !== p1.value) { setErr(p2, 'كلمتا المرور غير متطابقتين'); ok = false; }
         if (!ok) return;
         if (!window.db) return noDb();
@@ -472,4 +471,31 @@
     });
 
     updateProgress();
+
+    /* ============================================================
+       12. زائر مسجّل دخوله مسبقاً: تنبيه بدل نموذج دخول جديد
+       ============================================================ */
+    (async function signedInNotice() {
+        if (recovery || !window.db || !window.db.auth) return;
+        try {
+            var s = await window.db.auth.getSession();
+            var session = s && s.data && s.data.session;
+            var box = $('#signed-in');
+            if (!session || !box) return;
+            var md = session.user.user_metadata || {};
+            var name = md.full_name || (session.user.email || '').split('@')[0];
+            var prof = await window.db.from('profiles').select('role').eq('id', session.user.id).maybeSingle();
+            var staff = prof && prof.data && (prof.data.role === 'admin' || prof.data.role === 'agent');
+            $('#si-name').textContent = name;
+            var go = $('#si-go');
+            go.href = staff ? 'admin.html' : 'index.html';
+            go.textContent = staff ? 'الذهاب إلى لوحة الإدارة' : 'متابعة التصفح';
+            box.hidden = false;
+            $('#si-other').addEventListener('click', async function () {
+                try { await window.db.auth.signOut(); } catch (e) {}
+                box.hidden = true;
+                showToast('سجّلت الخروج، يمكنك الدخول بحساب آخر');
+            });
+        } catch (e) {}
+    })();
 })();

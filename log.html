@@ -3,93 +3,78 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#14111B">
-<title>عودة للعقار — تسجيل الدخول</title>
+<meta name="theme-color" content="#FFFFFF">
+<script>/* الوضع النهاري افتراضي؛ الليلي فقط إن اختاره الزائر */(function(){var t='light';try{if((localStorage.getItem('najd_theme')||localStorage.getItem('awda_theme'))==='dark')t='dark';}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
+<title>نجد للعقار — تسجيل الدخول</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="log.css">
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="log.css?v=20261230b">
+<link rel="stylesheet" href="log-najdi.css?v=20261230b">
 </head>
 <body>
-
-<!-- ============ شاشة الافتتاح ============ -->
-<div class="loader" id="loader" aria-hidden="true">
-    <svg class="loader-house" viewBox="0 0 48 48" fill="none">
-        <path class="lh-body" pathLength="1" d="M7 22 24 7l17 15v18a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/>
-        <path class="lh-door" pathLength="1" d="M19 42V29h10v13"/>
-        <circle class="lh-light" cx="24" cy="22" r="3.2"/>
-    </svg>
-    <div class="loader-name">عودة للعقار</div>
-</div>
 
 <main class="auth" id="auth">
 
     <!-- ============ المشهد: مدينة تضيء نوافذها ============ -->
     <section class="scene">
-        <svg id="skyline" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-            <defs>
-                <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="#100D18"/>
-                    <stop offset=".45" stop-color="#1D1634"/>
-                    <stop offset=".8" stop-color="#3A2650"/>
-                    <stop offset="1" stop-color="#6A3B5C"/>
-                </linearGradient>
-                <radialGradient id="moonGlow">
-                    <stop offset="0" stop-color="#F6E9C9" stop-opacity=".35"/>
-                    <stop offset="1" stop-color="#F6E9C9" stop-opacity="0"/>
-                </radialGradient>
-                <radialGradient id="houseGlow">
-                    <stop offset="0" stop-color="#FFC56B" stop-opacity=".55"/>
-                    <stop offset="1" stop-color="#FFC56B" stop-opacity="0"/>
-                </radialGradient>
-                <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stop-color="#150F22"/>
-                    <stop offset="1" stop-color="#0E0A17"/>
-                </linearGradient>
-            </defs>
-
-            <rect width="1000" height="800" fill="url(#sky)"/>
-            <g id="stars"></g>
-            <g id="moon">
-                <circle cx="190" cy="150" r="140" fill="url(#moonGlow)"/>
-                <circle cx="190" cy="150" r="30" fill="#F4EBD3"/>
-                <circle cx="201" cy="143" r="26" fill="#1D1634" opacity=".16"/>
+        <div class="najdi-band top" aria-hidden="true"></div>
+        <div class="najdi-lattice" aria-hidden="true"></div>
+        <svg class="najdi-house" viewBox="0 0 1000 320" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
+            <!-- بيت طيني نجدي: جدران بشرفات مثلثة، فتحات تهوية، باب خشبي -->
+            <g class="px px-sun"><circle class="nh-sun" cx="560" cy="120" r="92"/></g>
+            <g class="px px-far"><g class="nh-far">
+                <path d="M0 320V150h40l10-14 10 14h30l10-14 10 14h30l10-14 10 14h40v170z"/>
+                <path d="M760 320V130h36l10-14 10 14h30l10-14 10 14h30l10-14 10 14h30l10-14 10 14h44v190z"/>
             </g>
-
-            <g id="layer-far"></g>
-            <g id="layer-mid"></g>
-            <g id="layer-near"></g>
-
-            <rect x="-100" y="752" width="1200" height="60" fill="url(#ground)"/>
-
-            <!-- البيت الذي ينتظرك -->
-            <g id="home" transform="translate(500 752)">
-                <circle class="home-glow" cx="0" cy="-26" r="90" fill="url(#houseGlow)"/>
-                <path d="M-38 -34 0 -66 38 -34V0H-38z" fill="#0F0A19"/>
-                <rect class="home-window" x="-22" y="-30" width="14" height="15" rx="2"/>
-                <rect class="home-window" x="8" y="-30" width="14" height="15" rx="2"/>
-                <rect class="home-door" x="-6" y="-20" width="12" height="20" rx="2"/>
+            </g>
+            <g class="px px-front">
+            <g class="nh-main">
+                <path d="M250 320V110h28l11-16 11 16h28l11-16 11 16h28l11-16 11 16h28l11-16 11 16h28l11-16 11 16h28l11-16 11 16h28l11-16 11 16h28l11-16 11 16h28l11-16 11 16h28v210z"/>
+                <path d="M600 320V60h24l10-14 10 14h24l10-14 10 14h24l10-14 10 14h24v260z"/>
+            </g>
+            <g class="nh-palm" transform="translate(222 320) scale(.9)"><g class="sway">
+                <path class="trunk" d="M-7 0Q-3-80-2-150h7Q7-80 7 0z"/>
+                <path class="frond" d="M2-150Q-30-172-64-140M2-150Q-24-188-52-196M2-150Q0-192-12-216M2-150Q20-192 42-202M2-150Q36-174 68-146M2-150Q34-156 58-118M2-150Q-30-156-56-116"/></g>
+            </g>
+            <g class="nh-palm" transform="translate(752 320) scale(.8)"><g class="sway">
+                <path class="trunk" d="M-7 0Q-3-80-2-150h7Q7-80 7 0z"/>
+                <path class="frond" d="M2-150Q-30-172-64-140M2-150Q-24-188-52-196M2-150Q0-192-12-216M2-150Q20-192 42-202M2-150Q36-174 68-146M2-150Q34-156 58-118M2-150Q-30-156-56-116"/></g>
+            </g>
+            <g class="nh-vent">
+                <path d="M300 150l8-12 8 12z"/><path d="M330 150l8-12 8 12z"/><path d="M360 150l8-12 8 12z"/>
+                <path d="M470 150l8-12 8 12z"/><path d="M500 150l8-12 8 12z"/><path d="M530 150l8-12 8 12z"/>
+                <path d="M630 100l8-12 8 12z"/><path d="M660 100l8-12 8 12z"/><path d="M690 100l8-12 8 12z"/>
+                <rect x="630" y="140" width="14" height="22" rx="2"/><rect x="690" y="140" width="14" height="22" rx="2"/>
+                <rect x="320" y="200" width="16" height="24" rx="2"/><rect x="510" y="200" width="16" height="24" rx="2"/>
+            </g>
+            <g class="nh-door">
+                <path d="M398 320V236a20 20 0 0 1 40 0v84z"/>
+                <path class="nh-door-line" d="M418 222v98M404 262h28M404 286h28"/>
+            </g>
+            <rect class="nh-ground" x="0" y="314" width="1000" height="6"/>
             </g>
         </svg>
 
         <div class="scene-copy">
-            <div class="brand">
+            <a class="brand" href="index.html" aria-label="نجد للعقار — الرئيسية">
                 <span class="brand-mark" aria-hidden="true">
-                    <svg viewBox="0 0 48 48" fill="none"><path d="M7 22 24 7l17 15v18a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z" fill="currentColor"/><circle cx="24" cy="24" r="4" fill="#FFC56B"/></svg>
+                    <svg viewBox="0 0 48 48" fill="none"><path d="M6 23.5 24 7l18 16.5V39a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="currentColor"/><path class="door" d="M19 42V29a5 5 0 0 1 10 0v13z"/></svg>
                 </span>
-                <span class="brand-name">عودة للعقار</span>
-            </div>
+                <span class="brand-text"><span class="brand-name">نجد</span><span class="brand-sub">للعقار</span></span>
+            </a>
 
             <div class="hero">
-                <h1>بيتك ينتظرك.</h1>
-                <p>سجّل دخولك لتتابع عقاراتك المفضلة وتقارن بينها من أي جهاز.</p>
+                <h1>نجد العقارية</h1>
+                <p>خيارك الأفضل للبحث عن عقار</p>
             </div>
         </div>
     </section>
 
     <!-- ============ النموذج ============ -->
     <section class="panel">
+        <a class="back-home" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg> الرئيسية</a>
         <div class="panel-inner">
 
             <div class="tabs" id="tabs" data-active="login" role="tablist">
@@ -101,9 +86,13 @@
             <!-- دخول -->
             <form class="form active" id="login-form" novalidate>
                 <header class="form-head">
-                    <h2>أهلاً بعودتك</h2>
+                    <h2>أهلاً بك</h2>
                     <p>أدخل بياناتك للمتابعة إلى حسابك.</p>
                 </header>
+                <div class="signed-in" id="signed-in" hidden>
+                    <p>أنت مسجّل الدخول باسم <b id="si-name"></b></p>
+                    <div class="si-actions"><a class="si-go" id="si-go" href="index.html">متابعة التصفح</a><button type="button" class="link" id="si-other">الدخول بحساب آخر</button></div>
+                </div>
 
                 <div class="field" style="--n:1">
                     <input id="login-email" type="email" dir="ltr" placeholder=" " autocomplete="email" inputmode="email" required>
@@ -187,7 +176,7 @@
                 <label class="check" style="--n:7">
                     <input type="checkbox" id="su-terms">
                     <span class="check-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-                    <span>أوافق على الشروط والأحكام</span>
+                    <span>أوافق على <a href="terms.html" target="_blank" rel="noopener" class="terms-link">الشروط والأحكام</a></span>
                 </label>
 
                 <button type="submit" class="submit" data-state="idle" style="--n:8">
@@ -250,7 +239,22 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-client.js"></script>
-<script src="log.js"></script>
+<script src="supabase-client.js?v=20261230b"></script>
+<script>
+/* حركة اللوحة النجدية مع التمرير (وعجلة الفأرة إذا كانت الصفحة لا تتمرر) */
+(function () {
+    var scene = document.querySelector('.scene'); if (!scene) return;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var v = 0, raf = 0;
+    function apply() { raf = 0; scene.style.setProperty('--sy', v.toFixed(1)); }
+    function set(x) { v = Math.max(0, Math.min(360, x)); if (!raf) raf = requestAnimationFrame(apply); }
+    window.addEventListener('scroll', function () { set(window.scrollY); }, { passive: true });
+    window.addEventListener('wheel', function (e) {
+        var canScroll = document.documentElement.scrollHeight > window.innerHeight + 2;
+        if (!canScroll) set(v + e.deltaY * 0.6);
+    }, { passive: true });
+})();
+</script>
+<script src="log.js?v=20261230b"></script>
 </body>
 </html>

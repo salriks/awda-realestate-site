@@ -3,59 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#14111B">
+    <meta name="theme-color" content="#FFFFFF">
     <meta name="color-scheme" content="dark light">
-    <title>لوحة التحكم — عودة للعقار</title>
-    <script>/* تطبيق الوضع المحفوظ قبل الرسم لتفادي الوميض */(function(){try{var t=localStorage.getItem('awda_theme');if(t==='light')document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
+    <title>لوحة التحكم — نجد للعقار</title>
+    <script>/* الوضع النهاري افتراضي (مثل الموقع)؛ الليلي اختياري */(function(){var t='light';try{if((localStorage.getItem('najd_theme')||localStorage.getItem('awda_theme'))==='dark')t='dark';}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- أيقونات الخدمات (نفس مجموعة الموقع الرئيسي) -->
     <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
     <!-- خريطة اختيار موقع العقار -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="admin.css?v=20261230b">
+    <link rel="stylesheet" href="admin-najdi.css?v=20261230b">
 </head>
 <body>
 
-<!-- خلفية حية: ثلاث هالات + حبيبات خفيفة -->
-<div class="ambient" aria-hidden="true">
-    <span class="halo halo-blue"></span>
-    <span class="halo halo-amber"></span>
-    <span class="halo halo-violet"></span>
-    <span class="grain"></span>
-</div>
 
 <header class="app-header">
     <div class="header-inner">
-        <div class="logo-container">
-            <!-- الباب المضاء: بيت أزرق بباب كهرماني مقوّس في ليل بنفسجي -->
-            <div class="logo-mark">
-                <svg viewBox="0 0 44 44" aria-hidden="true" focusable="false">
-                    <defs>
-                        <linearGradient id="lgHouse" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0" stop-color="#60A5FA"/>
-                            <stop offset="1" stop-color="#2563EB"/>
-                        </linearGradient>
-                        <radialGradient id="lgGlow" cx=".5" cy=".5" r=".5">
-                            <stop offset="0" stop-color="#FFC56B" stop-opacity=".9"/>
-                            <stop offset="1" stop-color="#FFC56B" stop-opacity="0"/>
-                        </radialGradient>
-                    </defs>
-                    <circle cx="8" cy="8" r="0.9" fill="#A78BFA" opacity=".7"/>
-                    <circle cx="36" cy="9" r="0.7" fill="#A78BFA" opacity=".6"/>
-                    <circle cx="30" cy="4.5" r="0.6" fill="#A78BFA" opacity=".5"/>
-                    <ellipse class="door-glow" cx="22" cy="34" rx="12" ry="11" fill="url(#lgGlow)"/>
-                    <path d="M22 8.5 L37.5 20.5 V35 a2.5 2.5 0 0 1 -2.5 2.5 H9 a2.5 2.5 0 0 1 -2.5 -2.5 V20.5 Z" fill="url(#lgHouse)"/>
-                    <path class="door" d="M17.5 37.5 V30 a4.5 4.5 0 0 1 9 0 V37.5 Z" fill="#FFC56B"/>
-                </svg>
-            </div>
-            <div class="logo-text">
-                <span class="admin-title">عودة <em>للعقار</em></span>
-                <span class="admin-subtitle">الإدارة</span>
-            </div>
-        </div>
+        <a class="brand" href="index.html" target="_blank" rel="noopener" title="فتح الموقع العام">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none"><path d="M6 23.5 24 7l18 16.5V39a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="currentColor"/><path class="door" d="M19 42V29a5 5 0 0 1 10 0v13z" fill="#fff"/></svg>
+            </span>
+            <span class="brand-text">
+                <span class="brand-name">نجد <em>للعقار</em></span>
+                <span class="brand-sub admin-subtitle">لوحة الإدارة</span>
+            </span>
+        </a>
         <div class="user-actions">
             <button class="icon-btn" id="theme-btn" title="الوضع النهاري / الليلي" aria-label="تبديل الوضع"><i class="fas fa-sun"></i></button>
             <button class="icon-btn" id="refresh-btn" title="تحديث" aria-label="تحديث"><i class="fas fa-rotate"></i></button>
@@ -126,8 +102,8 @@
                 <h2 class="subsection-title">الأكثر مشاركة</h2>
                 <div class="dash-list" id="dash-shares"></div>
             </div>
-            <div class="dash-card">
-                <h2 class="subsection-title">آخر الاستفسارات</h2>
+            <div class="dash-card admin-only" id="dash-inq-card">
+                <h2 class="subsection-title">آخر الاستفسارات <button type="button" class="link-btn" data-go="inquiries">عرض الكل</button></h2>
                 <div class="dash-list" id="dash-inq"></div>
             </div>
             <div class="dash-card">
@@ -151,8 +127,8 @@
         <!-- ⭐ شريط التصنيفات -->
         <div class="category-filter-bar">
             <div class="category-chips" id="category-chips"></div>
-            <button class="btn-add-category" id="add-category-btn" title="إضافة تصنيف" aria-label="إضافة تصنيف">
-                <i class="fas fa-plus"></i>
+            <button class="btn-add-category" id="add-category-btn" title="إدارة التصنيفات" aria-label="إدارة التصنيفات">
+                <i class="fas fa-sliders"></i>
             </button>
         </div>
 
@@ -208,14 +184,14 @@
         <!-- المؤشرات -->
         <div class="mk-kpis" id="mk-kpis"></div>
 
-        <!-- الدراسة بالذكاء الاصطناعي -->
+        <!-- الدراسة التلقائية: تُحسب في المتصفح من أرقام المنصة — بلا ذكاء اصطناعي ولا تكلفة -->
         <div class="mk-card mk-ai" id="mk-ai">
             <div class="mk-ai-head">
                 <div>
-                    <h2 class="subsection-title"><i class="fas fa-wand-magic-sparkles"></i> دراسة الذكاء الاصطناعي</h2>
-                    <p class="mk-ai-sub">يقرأ Claude كل الأرقام أدناه ويعيد دراسة عملية: التعثرات وأسبابها، حكم على كل قناة، خطة لكل عقار، أفضل الأوقات، نصوص منشورات جاهزة، وخطة الأسبوع.</p>
+                    <h2 class="subsection-title"><i class="fas fa-chart-line"></i> الدراسة التلقائية</h2>
+                    <p class="mk-ai-sub">تُحسب مباشرة من أرقام المنصة بقواعد ثابتة، بدون ذكاء اصطناعي وبدون أي تكلفة، وتتحدث تلقائياً مع كل زيارة.</p>
                 </div>
-                <button type="button" class="btn btn-primary" id="mk-ai-btn"><i class="fas fa-wand-magic-sparkles"></i><span>أنشئ دراسة جديدة</span></button>
+                <button type="button" class="btn btn-outline" id="mk-copy-summary"><i class="fas fa-copy"></i><span>نسخ الملخص</span></button>
             </div>
             <div class="mk-ai-body" id="mk-ai-body"></div>
         </div>
@@ -292,6 +268,9 @@
                 <span class="eyebrow">الحسابات</span>
                 <h1 class="section-title">المستخدمون</h1>
             </div>
+            <button class="btn btn-primary admin-only" id="staff-add-btn">
+                <i class="fas fa-user-plus"></i><span>إضافة موظف</span>
+            </button>
         </div>
         <div class="amen-stats" id="users-stats"></div>
         <!-- تبويبات: العملاء / أصحاب الصلاحية -->
@@ -308,6 +287,39 @@
             </div>
         </div>
         <div class="users-list" id="users-list"></div>
+
+        <!-- سجل رسوم الموظفين (محاكاة دفع) -->
+        <div class="dash-card pay-log-card">
+            <div class="pay-log-head">
+                <h2 class="subsection-title"><i class="fas fa-receipt"></i> سجل رسوم الموظفين</h2>
+                <span class="pay-total" id="pay-total"></span>
+            </div>
+            <div class="pay-log" id="pay-log"></div>
+        </div>
+    </section>
+
+    <section id="section-inquiries" class="app-section" data-section="inquiries">
+        <div class="section-sticky-header">
+            <div>
+                <span class="eyebrow">العملاء</span>
+                <h1 class="section-title">الاستفسارات</h1>
+            </div>
+        </div>
+        <div class="users-tabs" id="inq-tabs" role="tablist">
+            <button type="button" class="users-tab active" data-itab="new"><i class="fas fa-envelope"></i> جديدة <b id="itab-new">0</b></button>
+            <button type="button" class="users-tab" data-itab="done"><i class="fas fa-check"></i> تمت المتابعة <b id="itab-done">0</b></button>
+            <button type="button" class="users-tab" data-itab="all"><i class="fas fa-inbox"></i> الكل <b id="itab-all">0</b></button>
+        </div>
+        <div class="filters-bar">
+            <div class="search-container">
+                <div class="search-bar">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" class="search-input" id="inq-search" placeholder="ابحث بالاسم أو الجوال أو العقار أو نص الرسالة...">
+                </div>
+            </div>
+        </div>
+        <p class="settings-hint" id="inq-note" hidden></p>
+        <div class="inq-list" id="inq-list"></div>
     </section>
 
     <section id="section-settings" class="app-section" data-section="settings">
@@ -330,7 +342,7 @@
                 <p class="settings-hint">تظهر على صفحة كل عقار حسب لائحة التسويق والإعلانات العقارية. رخصة فال هنا تُستخدم لكل الإعلانات ما لم تحدد رخصة مختلفة للعقار.</p>
                 <div class="form-group">
                     <label for="office-name">اسم المنشأة</label>
-                    <input type="text" id="office-name" placeholder="مثال: مؤسسة عودة للعقار" maxlength="80">
+                    <input type="text" id="office-name" placeholder="مثال: مؤسسة نجد للعقار" maxlength="80">
                 </div>
                 <div class="form-row">
                     <div class="form-group">
@@ -343,27 +355,63 @@
                     </div>
                 </div>
                 <div class="toggle-row">
-                    <span><b>إظهار رخصة فال على الإعلانات</b><small>عند الإيقاف تُخفى رخصة فال من صفحات العقارات، ويبقى رقم ترخيص الإعلان ظاهراً</small></span>
+                    <span><b>إظهار رخصة فال على الإعلانات <em class="switch-state" id="office-show-fal-state">ظاهرة</em></b><small>عند الإيقاف تُخفى رخصة فال من صفحات العقارات، ويبقى رقم ترخيص الإعلان ظاهراً</small></span>
                     <label class="switch"><input type="checkbox" id="office-show-fal" checked><span></span></label>
                 </div>
-                <button type="button" class="btn btn-primary" id="office-save"><i class="fas fa-floppy-disk"></i><span>حفظ بيانات المنشأة</span></button>
+                <div class="office-extra" id="office-extra" hidden>
+                    <b class="fees-title"><i class="fas fa-address-book"></i> تواصل المكتب <small>يظهر في صفحة «تواصل معنا» وأسفل الموقع</small></b>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="office-phone">هاتف المكتب</label>
+                            <input type="tel" id="office-phone" placeholder="05xxxxxxxx" dir="ltr" inputmode="tel" maxlength="20">
+                        </div>
+                        <div class="form-group">
+                            <label for="office-whatsapp">واتساب المكتب</label>
+                            <input type="tel" id="office-whatsapp" placeholder="9665xxxxxxxx" dir="ltr" inputmode="tel" maxlength="20">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="office-email">بريد المكتب</label>
+                        <input type="email" id="office-email" placeholder="info@example.com" dir="ltr" maxlength="80">
+                    </div>
+                    <div class="form-group">
+                        <label for="office-city">المدينة الافتراضية للخريطة</label>
+                        <select id="office-city"></select>
+                        <small class="field-hint">تبدأ منها خريطة الموقع وخريطة اختيار موقع العقار</small>
+                    </div>
+                </div>
+                <div class="fees-box" id="fees-box" hidden>
+                    <b class="fees-title"><i class="fas fa-receipt"></i> رسوم الموظفين (محاكاة دفع)</b>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="fee-add">إضافة موظف (أساسي، ر.س)</label>
+                            <input type="number" id="fee-add" min="0" step="1" dir="ltr" inputmode="decimal">
+                        </div>
+                        <div class="form-group">
+                            <label for="fee-change">رسوم كل خدمة (ر.س)</label>
+                            <input type="number" id="fee-change" min="0" step="1" dir="ltr" inputmode="decimal">
+                        </div>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-primary" id="office-save"><i class="fas fa-floppy-disk"></i><span>حفظ الإعدادات</span></button>
             </div>
             <div class="settings-card">
                 <h3><i class="fas fa-circle-info"></i> عن التطبيق</h3>
                 <div class="settings-info">
-                    <div class="setting-row"><span class="k">الإصدار</span><span class="v">8.0.0</span></div>
+                    <div class="setting-row"><span class="k">الإصدار</span><span class="v">9.0.0</span></div>
                 </div>
             </div>
         </div>
     </section>
 </main>
 
-<nav class="bottom-nav" id="bottom-nav" role="tablist" style="--nav-count:6">
+<nav class="bottom-nav" id="bottom-nav" role="tablist" style="--nav-count:7">
     <button class="nav-item active" data-section="dashboard"><i class="fas fa-house"></i><span>الرئيسية</span></button>
     <button class="nav-item" data-section="properties"><i class="fas fa-building"></i><span>العقارات</span></button>
     <button class="nav-item" data-section="marketing"><i class="fas fa-chart-pie"></i><span>التسويق</span></button>
     <button class="nav-item" data-section="amenities"><i class="fas fa-list-check"></i><span>الخدمات</span></button>
     <button class="nav-item" data-section="users"><i class="fas fa-users"></i><span>المستخدمون</span></button>
+    <button class="nav-item" data-section="inquiries"><i class="fas fa-comments"></i><span>الاستفسارات</span><i class="nav-badge" id="nav-inq-badge" hidden></i></button>
     <button class="nav-item" data-section="settings"><i class="fas fa-gear"></i><span>الإعدادات</span></button>
 </nav>
 
@@ -394,7 +442,7 @@
 
                     <div class="form-group">
                         <label for="property-title">اسم العقار *</label>
-                        <input type="text" id="property-title" placeholder="مثال: فيلا درج صالة حي النرجس" maxlength="90">
+                        <input type="text" id="property-title" placeholder="مثال: فيلا درج صالة حي الريان" maxlength="90">
                     </div>
 
                     <div class="form-group">
@@ -445,10 +493,19 @@
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label for="property-location">الحي والمدينة *</label>
-                        <input type="text" id="property-location" placeholder="مثال: الرياض - حي النرجس">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="property-city">المدينة *</label>
+                            <select id="property-city"></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="property-district">الحي *</label>
+                            <input type="text" id="property-district" list="district-list" placeholder="اختر أو اكتب اسم الحي" autocomplete="off">
+                            <datalist id="district-list"></datalist>
+                        </div>
                     </div>
+                    <small class="field-hint loc-hint" id="loc-hint"></small>
+                    <input type="hidden" id="property-location">
 
                     <div class="form-group">
                         <label for="maps-link"><i class="fas fa-link"></i> رابط قوقل ماب <small>يُحفظ مع العقار ويفتحه الزائر بضغطة، ويحدد الموقع على الخريطة إن أمكن</small></label>
@@ -581,15 +638,77 @@
 </div>
 
 <!-- ============ ADD CATEGORY MODAL ============ -->
+<!-- ============ إضافة موظف / تعديل حالته — مع محاكاة الدفع ============ -->
+<div class="modal" id="staff-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="sf-title">إضافة موظف جديد</h3>
+            <button class="close-modal" id="close-staff-modal" aria-label="إغلاق"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="sf-steps" id="sf-steps"></div>
+        <div class="modal-body">
+            <section class="sf-pane" data-sf="pick">
+                <p class="settings-hint">اختر الحساب الذي تريد إضافته موظفاً. يجب أن يكون الموظف قد أنشأ حساباً من صفحة التسجيل.</p>
+                <div class="search-bar"><i class="fas fa-search search-icon"></i><input type="text" class="search-input" id="sf-search" placeholder="ابحث بالاسم أو البريد أو الجوال..." autocomplete="off"></div>
+                <div class="sf-people" id="sf-people"></div>
+            </section>
+            <section class="sf-pane" data-sf="perms" hidden>
+                <div class="sf-who" id="sf-who"></div>
+                <div class="sf-base-fee" id="sf-base-fee"></div>
+                <p class="settings-hint"><b class="req">نوع الخدمة (إجباري)</b> — اختر خدمة واحدة على الأقل، وكل خدمة عليها رسوم. الأقسام غير المختارة تختفي من لوحته.</p>
+                <div class="perms-list" id="perms-list"></div>
+                <div class="sf-total" id="sf-total"></div>
+                <div class="perms-preview" id="perms-preview"></div>
+                <div class="sf-fee-note" id="sf-fee-note"></div>
+            </section>
+            <section class="sf-pane" data-sf="pay" hidden>
+                <div class="sim-banner"><i class="fas fa-flask"></i><span><b>وضع محاكاة</b> — لن يُخصم أي مبلغ حقيقي. اضغط «تعبئة بطاقة تجريبية» أو استخدم 4242 4242 4242 4242.</span></div>
+                <div class="sf-summary" id="sf-summary"></div>
+                <div class="pay-card">
+                    <div class="pay-card-head"><b><i class="fas fa-credit-card"></i> بيانات البطاقة</b><span class="pay-brand" id="sf-brand"></span></div>
+                    <div class="form-group">
+                        <label for="sf-card-name">الاسم على البطاقة</label>
+                        <input type="text" id="sf-card-name" dir="ltr" autocomplete="off" placeholder="NAME SURNAME" maxlength="40">
+                    </div>
+                    <div class="form-group">
+                        <label for="sf-card-num">رقم البطاقة</label>
+                        <input type="text" id="sf-card-num" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="0000 0000 0000 0000" maxlength="23">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="sf-card-exp">تاريخ الانتهاء</label>
+                            <input type="text" id="sf-card-exp" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="MM/YY" maxlength="5">
+                        </div>
+                        <div class="form-group">
+                            <label for="sf-card-cvc">رمز التحقق CVV</label>
+                            <input type="text" id="sf-card-cvc" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="123" maxlength="4">
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-outline btn-sm" id="sf-fill-test"><i class="fas fa-wand-magic-sparkles"></i> تعبئة بطاقة تجريبية</button>
+                    <p class="pay-err" id="sf-pay-err" role="alert"></p>
+                    <p class="pay-hint"><i class="fas fa-shield-halved"></i> لا يُحفظ رقم البطاقة؛ يظهر آخر 4 أرقام فقط في الإيصال. بطاقة الرفض التجريبية تنتهي بـ 0002.</p>
+                </div>
+            </section>
+            <section class="sf-pane" data-sf="done" hidden>
+                <div id="sf-receipt"></div>
+            </section>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" id="sf-back"><i class="fas fa-arrow-right"></i> رجوع</button>
+            <button class="btn btn-primary" id="sf-next"><i class="fas fa-arrow-left"></i><span>التالي</span></button>
+        </div>
+    </div>
+</div>
+
 <div class="modal" id="category-modal">
     <div class="modal-content">
         <div class="modal-header">
-            <h3>إضافة تصنيف جديد</h3>
+            <h3>إدارة التصنيفات</h3>
             <button class="close-modal" id="close-category-modal" aria-label="إغلاق"><i class="fas fa-times"></i></button>
         </div>
         <div class="modal-body">
             <div class="form-group">
-                <label for="new-category-name">اسم التصنيف *</label>
+                <label for="new-category-name">اسم تصنيف جديد</label>
                 <input type="text" id="new-category-name" placeholder="مثال: مزارع، شاليهات، مكاتب" maxlength="30">
             </div>
             <div class="form-group">
@@ -606,10 +725,12 @@
                     <option value="fa-briefcase">💼 مكتب</option>
                 </select>
             </div>
+            <h4 class="cat-manage-title"><i class="fas fa-list"></i> التصنيفات الحالية <small>غيّر الاسم ثم اضغط حفظ، أو احذف تصنيفاً لا يستخدمه أي عقار</small></h4>
+            <div class="cat-manage" id="cat-manage"></div>
         </div>
         <div class="modal-footer">
-            <button class="btn btn-outline" id="cancel-category">إلغاء</button>
-            <button class="btn btn-primary" id="save-category"><i class="fas fa-save"></i><span>إضافة</span></button>
+            <button class="btn btn-outline" id="cancel-category">إغلاق</button>
+            <button class="btn btn-primary" id="save-category"><i class="fas fa-plus"></i><span>إضافة التصنيف</span></button>
         </div>
     </div>
 </div>
@@ -654,12 +775,27 @@
     </div>
 </div>
 
+<!-- نافذة تأكيد بتصميم اللوحة (بدل نافذة المتصفح) -->
+<div class="modal confirm-modal" id="confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-content">
+        <div class="confirm-body">
+            <div class="confirm-icon" id="confirm-icon"><i class="fas fa-triangle-exclamation"></i></div>
+            <h3 id="confirm-title"></h3>
+            <p id="confirm-msg"></p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" id="confirm-cancel">إلغاء</button>
+            <button class="btn btn-primary" id="confirm-ok">تأكيد</button>
+        </div>
+    </div>
+</div>
+
 <div class="alert-container" id="alert-container"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-client.js"></script>
-<script src="admin.js"></script>
+<script src="supabase-client.js?v=20261230b"></script>
+<script src="admin.js?v=20261230b"></script>
 
 <!-- تموّج اللمس (تأثير بصري فقط، لا يمس منطق الأدمن) -->
 <script>

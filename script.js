@@ -1,5 +1,5 @@
 /* ============================================================
-   عودة للعقار — script.js v8
+   نجد للعقار — script.js v8
    + ورقة الحساب (الاسم + المفضلة + تسجيل الخروج)
    + حركات: دائرة فتح التفاصيل، مؤشر تنقل منزلق، انفجار قلوب،
      بارالاكس، ظهور البطاقات، عدّاد أرقام، ميل ثلاثي الأبعاد
@@ -45,7 +45,8 @@
 
     var state = {
         properties: [], categories: [], filtered: [],
-        filters: { category: 'all', transaction: '', minPrice: 0, maxPrice: 0, minArea: 0, maxArea: 0, term: '' },
+        filters: { category: 'all', transaction: '', minPrice: 0, maxPrice: 0, minArea: 0, maxArea: 0, term: '', city: '', district: '' },
+        places: { cities: [], districts: [] },
         sort: 'newest', view: 'grid',
         favorites: [], compare: [],
         user: null,
@@ -82,13 +83,34 @@
 
     function num(s) { return s ? (parseInt(String(s).replace(/[^\d]/g, ''), 10) || 0) : 0; }
 
+    // السعر بتنسيق موحد مهما كُتب في القاعدة: 1,450,000 ر.س (والإيجار: / سنوياً)
+    function fmtPrice(p) {
+        var raw = String((p && p.price) || '').trim();
+        if (!raw) return 'السعر عند التواصل';
+        var digits = raw.replace(/[,\s٬]/g, '').replace(/(ر\.?\s*س|ريال|SAR)\.?$/i, '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); });
+        if (!/^\d+(\.\d+)?$/.test(digits)) return raw;              // نص حر مثل «على السوم»
+        var s = Number(digits).toLocaleString('en-US') + ' ر.س';
+        return p.category === 'للإيجار' ? s + ' / سنوياً' : s;
+    }
+    // صيغة الجمع العربية: عقار واحد · عقاران · 3 عقارات · 11 عقاراً
+    function plural(n, one, two, few, many) {
+        n = Number(n) || 0;
+        if (n === 0) return 'لا ' + one;
+        if (n === 1) return one + ' واحد';
+        if (n === 2) return two;
+        if (n % 100 >= 3 && n % 100 <= 10) return n + ' ' + few;
+        return n + ' ' + (many || one);
+    }
+    function countLabel(n) { return plural(n, 'عقار', 'عقاران', 'عقارات', 'عقاراً'); }
+
     /* الوضع النهاري / الليلي (الافتراضي نهاري) */
-    function currentTheme() { try { return localStorage.getItem('awda_theme') === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } }
+    function currentTheme() { try { return (localStorage.getItem('najd_theme') || localStorage.getItem('awda_theme')) === 'dark' ? 'dark' : 'light'; } catch (e) { return 'light'; } }
     function applyTheme(t) {
         document.documentElement.setAttribute('data-theme', t);
         var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', t === 'light' ? '#FFFFFF' : '#14111B');
         var b = $('theme-btn'); if (b) b.innerHTML = t === 'light' ? '<i class="ph ph-moon"></i>' : '<i class="ph ph-sun"></i>';
-        try { localStorage.setItem('awda_theme', t); } catch (e) {}
+        var mt = $('menu-theme'); if (mt) mt.innerHTML = t === 'light' ? '<i class="ph ph-moon"></i> <span>الوضع الليلي</span>' : '<i class="ph ph-sun"></i> <span>الوضع النهاري</span>';
+        try { localStorage.setItem('najd_theme', t); localStorage.removeItem('awda_theme'); } catch (e) {}
     }
     function toggleTheme() {
         var t = currentTheme() === 'light' ? 'dark' : 'light';
@@ -171,10 +193,105 @@
 
     function byId(id) { return state.properties.find(function (x) { return String(x.id) === String(id); }); }
 
+    /* ---------- الموقع: المنطقة / المدينة / الحي ---------- */
+    // للعقارات القديمة التي حُفظ موقعها نصاً واحداً مثل «بريدة - الصفراء» أو «بريدة - حي الصفراء»
+    function cleanDist(d) { return String(d || '').trim().replace(/^حي\s+/, ''); }
+    function splitLoc(loc) {
+        var parts = String(loc || '').split(/\s*[-–،,]\s*/).filter(Boolean);
+        if (parts.length >= 2) return { city: parts[0].trim(), district: cleanDist(parts.slice(1).join(' ')) };
+        var m = /^(\S+)\s+حي\s+(.+)$/.exec(String(loc || '').trim());   // «بريدة حي المنار»
+        return m ? { city: m[1], district: m[2].trim() } : { city: '', district: '' };
+    }
+    function locText(row) {
+        var c = String(row.city || '').trim(), d = cleanDist(row.district);
+        if (c && d) return 'حي ' + d + '، ' + c;
+        return c || String(row.location || '').trim();
+    }
+    // إحداثيات البداية: من الإعدادات، وإلا بريدة
+    function defaultCenter() {
+        var S = state.settings || {};
+        var lat = parseFloat(S.default_lat), lng = parseFloat(S.default_lng);
+        return (!isNaN(lat) && !isNaN(lng)) ? [lat, lng] : [26.3260, 43.9750];
+    }
+    // المدن: من جدول المدن + المدن الموجودة في العقارات (مع عدد العقارات المتاحة)
+    function cityList() {
+        var map = {};
+        state.places.cities.forEach(function (c) { map[c.name] = { name: c.name, region: c.region || '', n: 0, lat: c.lat, lng: c.lng }; });
+        state.properties.forEach(function (p) { if (!p.city) return; if (!map[p.city]) map[p.city] = { name: p.city, region: p.region || '', n: 0 }; map[p.city].n++; });
+        return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return (b.n - a.n) || a.name.localeCompare(b.name, 'ar'); });
+    }
+    function districtList(city) {
+        var map = {};
+        state.places.districts.forEach(function (d) { if (!city || d.city === city) map[d.city + '|' + d.name] = { name: d.name, city: d.city, n: 0 }; });
+        state.properties.forEach(function (p) {
+            if (!p.district || (city && p.city !== city)) return;
+            var k = p.city + '|' + p.district;
+            if (!map[k]) map[k] = { name: p.district, city: p.city, n: 0 };
+            map[k].n++;
+        });
+        return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return (b.n - a.n) || a.name.localeCompare(b.name, 'ar'); });
+    }
+    function cityOptions(cur, allLabel) {
+        return '<option value="">' + (allLabel || 'كل المدن') + '</option>' + cityList().map(function (c) {
+            return '<option value="' + esc(c.name) + '"' + (c.name === cur ? ' selected' : '') + '>' + esc(c.name) + (c.n ? ' (' + c.n + ')' : '') + '</option>';
+        }).join('');
+    }
+    function districtOptions(city, cur) {
+        var list = districtList(city);
+        // بلا مدينة محددة: الأحياء التي فيها عقارات فقط (حتى لا تطول القائمة)
+        if (!city) list = list.filter(function (d) { return d.n > 0; });
+        return '<option value="">' + (city ? 'كل أحياء ' + esc(city) : 'كل الأحياء') + '</option>' + list.map(function (d) {
+            return '<option value="' + esc(d.name) + '"' + (d.name === cur ? ' selected' : '') + '>' + esc(d.name) + (city ? '' : ' — ' + esc(d.city)) + (d.n ? ' (' + d.n + ')' : '') + '</option>';
+        }).join('');
+    }
+    function fillPlaceSelects() {
+        var f = state.filters;
+        [['hs-city', 'hs-dist'], ['filter-city', 'filter-dist']].forEach(function (pair) {
+            var c = $(pair[0]), d = $(pair[1]);
+            if (c) c.innerHTML = cityOptions(f.city);
+            if (d) d.innerHTML = districtOptions(f.city, f.district);
+        });
+        var ma = $('map-area');
+        if (ma) {
+            var html = '<option value="">كل المدن والأحياء</option>';
+            cityList().filter(function (c) { return c.n > 0; }).forEach(function (c) {
+                html += '<optgroup label="' + esc(c.name) + '"><option value="' + esc(c.name) + '|"' + (f.city === c.name && !f.district ? ' selected' : '') + '>كل ' + esc(c.name) + ' (' + c.n + ')</option>' +
+                    districtList(c.name).filter(function (d) { return d.n > 0; }).map(function (d) {
+                        return '<option value="' + esc(c.name + '|' + d.name) + '"' + (f.city === c.name && f.district === d.name ? ' selected' : '') + '>حي ' + esc(d.name) + ' (' + d.n + ')</option>';
+                    }).join('') + '</optgroup>';
+            });
+            ma.innerHTML = html;
+        }
+    }
+    async function loadPlaces() {
+        if (!window.db) return;
+        try {
+            var r = await Promise.all([
+                window.db.from('cities').select('name,region,lat,lng,sort_order').order('sort_order'),
+                window.db.from('districts').select('name,city,sort_order').order('sort_order')
+            ]);
+            if (!r[0].error) state.places.cities = r[0].data || [];
+            if (!r[1].error) state.places.districts = r[1].data || [];
+        } catch (e) {}
+    }
+
     function loadLocal() {
         try { state.favorites = JSON.parse(localStorage.getItem(LS_FAV) || '[]').map(String); } catch (e) { state.favorites = []; }
     }
     function saveFav() { try { localStorage.setItem(LS_FAV, JSON.stringify(state.favorites)); } catch (e) {} }
+    // قائمة المقارنة تبقى عند التنقل بين الصفحات (طوال الجلسة)
+    function saveCompare() { try { sessionStorage.setItem('najd_compare', JSON.stringify(state.compare)); } catch (e) {} }
+    function loadCompare() {
+        try { state.compare = JSON.parse(sessionStorage.getItem('najd_compare') || '[]').map(String).filter(function (id) { return !!byId(id); }).slice(0, MAX_COMPARE); } catch (e) { state.compare = []; }
+        if (state.compare.length) { renderCompareBar(); updateProfileCounts(); }
+    }
+    // رسائل قادمة من صفحات أخرى أو روابط قديمة
+    function notices() {
+        var q = new URLSearchParams(window.location.search);
+        if (q.get('msg') === 'staff_only') setTimeout(function () { toast('لوحة الإدارة للمدير والموظفين فقط', 'error'); }, 400);
+        var pid = q.get('property');
+        if (pid && !byId(pid)) setTimeout(function () { toast('هذا العقار لم يعد متاحاً، وهذه عقارات مشابهة', 'error'); }, 500);
+    }
 
     function countUp(el, to) {
         if (REDUCE || !to) { el.textContent = to; return; }
@@ -205,12 +322,15 @@
         startPlaceholder();
         refreshAuth();
 
-        await Promise.all([loadCategories(), loadProperties(), loadAmenities(), loadSettings()]);
+        await Promise.all([loadCategories(), loadProperties(), loadAmenities(), loadSettings(), loadPlaces()]);
         state.loaded = true;
         fillHeroTypes();
         renderFooter();
-        if (PAGE === 'properties') readUrlFilters();
+        if (PAGE === 'properties' || PAGE === 'map') readUrlFilters();
+        fillPlaceSelects();
+        loadCompare();
         applyFilters();
+        notices();
         if (PAGE === 'map') setView('map');
 
         setTimeout(hideSplash, Math.max(0, 1300 - (Date.now() - t0)));
@@ -252,7 +372,10 @@
                     category: row.category || '',
                     status: row.status || 'available',
                     area: parseInt(row.area, 10) || 0,
-                    location: row.location || '',
+                    region: String(row.region || '').trim(),
+                    city: String(row.city || '').trim() || splitLoc(row.location).city,
+                    district: String(row.district || '').trim() || splitLoc(row.location).district,
+                    location: locText(row),
                     latitude: row.latitude || null,
                     longitude: row.longitude || null,
                     mapsUrl: /^https?:\/\/\S+$/i.test(row.maps_url || '') ? row.maps_url : '',
@@ -305,7 +428,7 @@
         if (user) {
             var md = user.user_metadata || {};
             var name = md.full_name || md.name || md.username || (user.email ? user.email.split('@')[0] : 'مستخدم');
-            state.user = { id: user.id, name: String(name).trim() || 'مستخدم', email: user.email || '' };
+            state.user = { id: user.id, name: String(name).trim() || 'مستخدم', email: user.email || '', phone: md.phone || '' };
         } else state.user = null;
         renderUser();
         if (state.user && state.user.id !== prevId) syncFavoritesFromCloud();
@@ -424,10 +547,45 @@
         $('profile-avatar').classList.toggle('guest', !u);
         $('profile-name').textContent = u ? u.name : 'زائر';
         $('profile-email').textContent = u ? u.email : '';
-        $('profile-role').textContent = u ? 'أهلاً بعودتك' : 'أنت تتصفح كزائر';
+        $('profile-role').textContent = u ? 'أهلاً بك' : 'أنت تتصفح كزائر';
         $('login-link').hidden = !!u;
         $('logout-btn').hidden = !u;
+        var mi = $('my-info');
+        if (mi) {
+            mi.hidden = !u;
+            if (u && !mi.dataset.filled) { $('mi-name').value = u.name; $('mi-phone').value = u.phone || ''; mi.dataset.filled = '1'; }
+            if (!u) { delete mi.dataset.filled; mi.open = false; }
+        }
         resetLogoutBtn();
+    }
+
+    // تعديل بيانات العميل: الاسم والجوال (عبر دالة آمنة على الخادم) وكلمة المرور
+    async function saveMyInfo(e) {
+        e.preventDefault();
+        var note = $('mi-note'), btn = $('mi-save');
+        var name = $('mi-name').value.trim(), phone = $('mi-phone').value.replace(/[\s\-()]/g, ''), pass = $('mi-pass').value;
+        note.className = 'cf-note';
+        if (name.length < 2) { note.textContent = 'اكتب اسمك (حرفان على الأقل)'; note.classList.add('err'); return; }
+        if (phone && !/^\+?\d{9,15}$/.test(phone)) { note.textContent = 'اكتب رقم جوال صحيح مثل 05xxxxxxxx'; note.classList.add('err'); return; }
+        if (pass && pass.length < 8) { note.textContent = 'كلمة المرور 8 أحرف على الأقل'; note.classList.add('err'); return; }
+        if (!window.db || !state.user) return;
+        btn.disabled = true;
+        try {
+            var upd = { data: { full_name: name, phone: phone } };
+            if (pass) upd.password = pass;
+            var r1 = await window.db.auth.updateUser(upd);
+            if (r1.error) throw r1.error;
+            var r2 = await window.db.rpc('update_my_profile', { p_full_name: name, p_phone: phone || null });
+            if (r2.error) console.warn('update_my_profile:', r2.error.message);
+            state.user.name = name; state.user.phone = phone;
+            $('mi-pass').value = '';
+            renderUser();
+            note.textContent = pass ? 'حُفظت بياناتك وكلمة المرور الجديدة' : 'حُفظت بياناتك'; note.classList.add('ok');
+        } catch (err) {
+            var m = String((err && err.message) || '').toLowerCase();
+            note.textContent = m.indexOf('different from the old') !== -1 ? 'اختر كلمة مرور مختلفة عن القديمة' : m.indexOf('weak') !== -1 ? 'كلمة المرور ضعيفة، اختر أقوى' : 'تعذّر الحفظ، حاول مرة أخرى';
+            note.classList.add('err');
+        } finally { btn.disabled = false; }
     }
 
     var logoutTimer = null;
@@ -480,7 +638,7 @@
         }
         body.innerHTML = list.map(function (p) {
             return '<div class="fav-item" data-fav-open="' + esc(p.id) + '"><img src="' + esc(p.images[0]) + '" alt="">' +
-                '<div class="fav-info"><div class="fav-title">' + esc(p.title) + '</div><div class="fav-price">' + esc(p.price) + '</div></div>' +
+                '<div class="fav-info"><div class="fav-title">' + esc(p.title) + '</div><div class="fav-price">' + esc(fmtPrice(p)) + '</div></div>' +
                 '<button class="fav-remove" data-act="fav" data-id="' + esc(p.id) + '" aria-label="إزالة"><i class="ph ph-heart-break"></i></button></div>';
         }).join('');
         body.querySelectorAll('[data-fav-open]').forEach(function (el) {
@@ -542,7 +700,20 @@
         $('search-clear').onclick = clearSearch;
 
         $('theme-btn').onclick = toggleTheme;
+        var mtb = $('menu-theme'); if (mtb) mtb.onclick = function () { toggleTheme(); };
         applyTheme(currentTheme());
+        // المدينة ← الحي (القائمة تتفلتر حسب المدينة)
+        [['hs-city', 'hs-dist'], ['filter-city', 'filter-dist']].forEach(function (pair) {
+            var c = $(pair[0]); if (!c) return;
+            c.addEventListener('change', function () { $(pair[1]).innerHTML = districtOptions(c.value, ''); });
+        });
+        var ma = $('map-area'); if (ma) ma.addEventListener('change', onMapArea);
+        var mlh = $('ml-head'); if (mlh) mlh.onclick = toggleMapList;
+        var mlb = $('ml-body'); if (mlb) {
+            mlb.addEventListener('mouseover', function (e) { var c = e.target.closest('[data-ml]'); hlPin(c ? c.dataset.ml : null); });
+            mlb.addEventListener('mouseleave', function () { hlPin(null); });
+        }
+        var mif = $('my-info-form'); if (mif) mif.addEventListener('submit', saveMyInfo);
         $('favorites-btn').onclick = openProfile;
         $('profile-btn').onclick = openProfile;
         $('profile-close').onclick = function () { closeSheet('profile-sheet'); };
@@ -586,7 +757,7 @@
         $('map-fit').onclick = function () {
             if (!state.map) return;
             if (state.mapBounds && state.mapBounds.length) { try { state.map.fitBounds(state.mapBounds, { padding: [60, 60], maxZoom: 14, animate: true }); } catch (e) {} }
-            else state.map.setView(RIYADH, 11);
+            else state.map.setView(defaultCenter(), 12);
         };
         $('map-list').onclick = function () { setView('grid'); };
         $('map-layers').onclick = toggleMapLayer;
@@ -603,6 +774,11 @@
         logo.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } };
 
         document.addEventListener('keydown', function (e) {
+            if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && $('preview-overlay').classList.contains('open') && state.gallerySwiper && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) {
+                // الواجهة من اليمين لليسار: السهم الأيسر = الصورة التالية
+                if (e.key === 'ArrowLeft') state.gallerySwiper.slideNext(); else state.gallerySwiper.slidePrev();
+                return;
+            }
             if (e.key !== 'Escape') return;
             if (SHEETS.some(isOpen)) closeAllSheets(); else closePreview();
         });
@@ -646,6 +822,8 @@
         if ($('hs-deal')) $('hs-deal').value = f.transaction || '';
         if ($('hs-min')) $('hs-min').value = f.minPrice || '';
         if ($('hs-max')) $('hs-max').value = f.maxPrice || '';
+        if ($('hs-city') && $('hs-city').value !== f.city) { $('hs-city').value = f.city; $('hs-dist').innerHTML = districtOptions(f.city, f.district); }
+        if ($('hs-dist')) $('hs-dist').value = f.district;
     }
 
     // الصفحة الحالية (index / properties / map / about / contact)
@@ -653,7 +831,7 @@
     var PAGE_META = {
         properties: { t: 'العقارات', p: 'جميع العقارات المتاحة للبيع والإيجار، ابحث بالنوع والسعر أو بالحي.' },
         map: { t: 'الخريطة', p: '' },
-        about: { t: 'لماذا عودة للعقار', p: 'منصة تجمع ما يحتاجه العميل ليقرر بثقة.' },
+        about: { t: 'لماذا نجد للعقار', p: 'منصة تجمع ما يحتاجه العميل ليقرر بثقة.' },
         contact: { t: 'تواصل معنا', p: 'أرسل استفسارك أو تواصل مع وكيل العقار مباشرة.' }
     };
 
@@ -664,6 +842,10 @@
         if (q.get('deal')) f.transaction = q.get('deal');
         if (q.get('min')) f.minPrice = parseInt(q.get('min'), 10) || 0;
         if (q.get('max')) f.maxPrice = parseInt(q.get('max'), 10) || 0;
+        if (q.get('amin')) f.minArea = parseInt(q.get('amin'), 10) || 0;
+        if (q.get('amax')) f.maxArea = parseInt(q.get('amax'), 10) || 0;
+        if (q.get('city')) f.city = q.get('city');
+        if (q.get('dist')) f.district = q.get('dist');
         if (q.get('q')) { f.term = q.get('q'); var si = $('search-input'); if (si) si.value = f.term; }
     }
 
@@ -679,11 +861,15 @@
         var vals = {
             type: $('hs-type').value || 'all', deal: $('hs-deal').value || '',
             min: parseInt($('hs-min').value, 10) || 0, max: parseInt($('hs-max').value, 10) || 0,
+            city: $('hs-city') ? $('hs-city').value : '', dist: $('hs-dist') ? $('hs-dist').value : '',
+            amin: state.filters.minArea || 0, amax: state.filters.maxArea || 0,
             q: $('search-input').value.trim()
         };
+        if (vals.min && vals.max && vals.min > vals.max) { var t = vals.min; vals.min = vals.max; vals.max = t; toast('بدّلنا السعرين: أقل سعر كان أكبر من أعلى سعر'); }
         if (PAGE !== 'properties') return goProperties(vals);
         var f = state.filters;
         f.category = vals.type; f.transaction = vals.deal; f.minPrice = vals.min; f.maxPrice = vals.max; f.term = vals.q;
+        f.city = vals.city; f.district = vals.dist;
         $('search-suggestions').classList.remove('show');
         if (state.view !== 'grid') setView('grid');
         applyFilters();
@@ -704,7 +890,7 @@
         var m = PAGE_META[PAGE];
         if (m) {
             $('page-h1').textContent = m.t; $('crumb-cur').textContent = m.t; $('page-p').textContent = m.p;
-            document.title = m.t + ' — عودة للعقار';
+            document.title = m.t + ' — نجد للعقار';
         }
         if (PAGE === 'map') { var st = document.querySelector('.results-toolbar .section-title'); if (st) st.textContent = 'العقارات على الخريطة'; }
         if (PAGE === 'about') {
@@ -731,7 +917,7 @@
             else setTimeout(scrollToResults, 80);
         }, true);
         // زر «القائمة» داخل الخريطة يفتح صفحة العقارات
-        if (PAGE === 'map') { var ml = $('map-list'); if (ml) setTimeout(function () { ml.onclick = function () { window.location.href = 'properties.html'; }; }, 0); }
+        if (PAGE === 'map') { var ml = $('map-list'); if (ml) setTimeout(function () { ml.onclick = function () { var f = state.filters; goProperties({ type: f.category, deal: f.transaction, min: f.minPrice, max: f.maxPrice, amin: f.minArea, amax: f.maxArea, city: f.city, dist: f.district, q: f.term }); }; }, 0); }
         var cf = $('contact-form'); if (cf) cf.addEventListener('submit', onContactSubmit);
         var y = $('f-year'); if (y) y.textContent = new Date().getFullYear();
     }
@@ -760,6 +946,24 @@
         set('f-fal', fal); set('c-fal', fal);
         var uni = S.unified_number ? 'الرقم الموحد: ' + S.unified_number : '';
         set('f-unified', uni); set('c-unified', uni);
+        // تواصل مباشر مع المكتب (من الإعدادات)
+        var phone = String(S.office_phone || '').trim(), wa = String(S.office_whatsapp || '').replace(/[^\d]/g, ''), mail = String(S.office_email || '').trim();
+        if (wa.indexOf('05') === 0) wa = '966' + wa.slice(1);
+        var link = function (id, href, txt) {
+            var el = $(id); if (!el) return;
+            el.hidden = !href;
+            if (!href) return;
+            var a = el.tagName === 'A' ? el : el.querySelector('a');
+            a.href = href;
+            if (txt) { var t = el.tagName === 'A' ? el.querySelector('span') : a; t.textContent = txt; }
+        };
+        link('c-phone', phone ? 'tel:' + phone.replace(/[^\d+]/g, '') : '', phone);
+        link('c-wa', wa ? 'https://wa.me/' + wa : '', '');
+        link('c-email', mail ? 'mailto:' + mail : '', mail);
+        link('f-phone', phone ? 'tel:' + phone.replace(/[^\d+]/g, '') : '', phone);
+        link('f-wa', wa ? 'https://wa.me/' + wa : '', '');
+        link('f-email', mail ? 'mailto:' + mail : '', mail);
+        var cd = $('c-direct'); if (cd) cd.hidden = !(phone || wa || mail);
     }
 
     function goHome() {
@@ -876,7 +1080,7 @@
     function startPlaceholder() {
         var input = $('search-input');
         var base = input.placeholder;
-        var phrases = ['فيلا في الرياض', 'شقة للإيجار', 'أرض تجارية', 'مزرعة قريبة', 'رمز العقار'];
+        var phrases = ['فيلا في حي الريان', 'شقة للإيجار في بريدة', 'أرض في حي الخليج', 'مزرعة قريبة', 'رمز العقار'];
         var pi = 0, ci = 0;
         if (REDUCE) return;
         (function tick() {
@@ -905,6 +1109,7 @@
         var matches = state.properties.filter(function (p) {
             return (p.title || '').toLowerCase().indexOf(term) !== -1 ||
                    (p.location || '').toLowerCase().indexOf(term) !== -1 ||
+                   (p.district || '').toLowerCase().indexOf(term) !== -1 ||
                    (p.code || '').toLowerCase().indexOf(term) !== -1;
         }).slice(0, 5);
         if (!matches.length) { box.classList.remove('show'); return; }
@@ -939,8 +1144,10 @@
             if (f.maxPrice && price > f.maxPrice) return false;
             if (f.minArea && p.area < f.minArea) return false;
             if (f.maxArea && p.area > f.maxArea) return false;
+            if (f.city && p.city !== f.city) return false;
+            if (f.district && p.district !== f.district) return false;
             if (f.term) {
-                var hay = (p.title + ' ' + p.location + ' ' + p.code + ' ' + p.description).toLowerCase();
+                var hay = (p.title + ' ' + p.location + ' ' + p.city + ' ' + p.district + ' ' + p.region + ' ' + p.code + ' ' + p.description).toLowerCase();
                 if (hay.indexOf(f.term.toLowerCase()) === -1) return false;
             }
             return true;
@@ -984,7 +1191,7 @@
                 return '<button class="trend-card" data-card="' + esc(p.id) + '">' +
                     '<span class="trend-rank">' + (i + 1) + '</span>' +
                     '<img src="' + esc(p.images[0]) + '" alt="" loading="lazy">' +
-                    '<span class="trend-info"><b>' + esc(p.title) + '</b><small>' + esc(p.price) + '</small></span>' +
+                    '<span class="trend-info"><b>' + esc(p.title) + '</b><small>' + esc(fmtPrice(p)) + '</small></span>' +
                     '<span class="trend-count"><i class="ph-fill ' + icon + '"></i>' + p[key] + '</span></button>';
             }).join('');
         };
@@ -995,21 +1202,33 @@
     }
 
     function applyFiltersFromSheet() {
-        state.filters.minPrice = parseInt($('filter-min-price').value, 10) || 0;
-        state.filters.maxPrice = parseInt($('filter-max-price').value, 10) || 0;
-        state.filters.minArea = parseInt($('filter-min-area').value, 10) || 0;
-        state.filters.maxArea = parseInt($('filter-max-area').value, 10) || 0;
+        var f = state.filters, swapped = false;
+        f.minPrice = parseInt($('filter-min-price').value, 10) || 0;
+        f.maxPrice = parseInt($('filter-max-price').value, 10) || 0;
+        f.minArea = parseInt($('filter-min-area').value, 10) || 0;
+        f.maxArea = parseInt($('filter-max-area').value, 10) || 0;
+        if (f.minPrice && f.maxPrice && f.minPrice > f.maxPrice) { var t = f.minPrice; f.minPrice = f.maxPrice; f.maxPrice = t; swapped = true; }
+        if (f.minArea && f.maxArea && f.minArea > f.maxArea) { var t2 = f.minArea; f.minArea = f.maxArea; f.maxArea = t2; swapped = true; }
         var tr = document.querySelector('#filter-transactions .chip-option.active');
-        state.filters.transaction = tr ? tr.dataset.val : '';
+        f.transaction = tr ? tr.dataset.val : '';
         var ct = document.querySelector('#filter-categories .chip-option.active');
-        state.filters.category = ct ? ct.dataset.val : 'all';
-        applyFilters();
+        f.category = ct ? ct.dataset.val : 'all';
+        if ($('filter-city')) { f.city = $('filter-city').value; f.district = $('filter-dist').value; }
+        f.term = $('search-input').value.trim();
         closeSheet('filter-sheet');
-        toast('تم تطبيق الفلاتر', 'success');
+        // من الرئيسية أو أي صفحة أخرى: النتائج تُعرض في صفحة العقارات بكل الفلاتر
+        if (PAGE !== 'properties' && PAGE !== 'map') {
+            return goProperties({ type: f.category, deal: f.transaction, min: f.minPrice, max: f.maxPrice, amin: f.minArea, amax: f.maxArea, city: f.city, dist: f.district, q: f.term });
+        }
+        fillPlaceSelects();
+        applyFilters();
+        if (PAGE === 'properties') setTimeout(scrollToResults, 80);
+        toast(swapped ? 'بدّلنا القيم المقلوبة في النطاق، وهذه النتائج' : countLabel(state.filtered.length) + ' مطابقة', 'success');
     }
 
     function resetFilters() {
-        state.filters = { category: 'all', transaction: '', minPrice: 0, maxPrice: 0, minArea: 0, maxArea: 0, term: state.filters.term };
+        state.filters = { category: 'all', transaction: '', minPrice: 0, maxPrice: 0, minArea: 0, maxArea: 0, term: state.filters.term, city: '', district: '' };
+        fillPlaceSelects();
         ['filter-min-price', 'filter-max-price', 'filter-min-area', 'filter-max-area'].forEach(function (id) { $(id).value = ''; });
         document.querySelectorAll('#filter-transactions .chip-option').forEach(function (b) { b.classList.remove('active'); });
         document.querySelectorAll('#filter-categories .chip-option').forEach(function (b) { b.classList.toggle('active', b.dataset.val === 'all'); });
@@ -1023,13 +1242,14 @@
         if (f.transaction) c++;
         if (f.minPrice || f.maxPrice) c++;
         if (f.minArea || f.maxArea) c++;
+        if (f.city || f.district) c++;
         var el = $('active-filters-count');
         el.textContent = c; el.hidden = c === 0;
     }
 
     function hasActiveFilters() {
         var f = state.filters;
-        return f.category !== 'all' || f.transaction || f.minPrice || f.maxPrice || f.minArea || f.maxArea || f.term;
+        return f.category !== 'all' || f.transaction || f.minPrice || f.maxPrice || f.minArea || f.maxArea || f.term || f.city || f.district;
     }
 
     function openFilters() {
@@ -1043,6 +1263,7 @@
         $('filter-max-price').value = state.filters.maxPrice || '';
         $('filter-min-area').value = state.filters.minArea || '';
         $('filter-max-area').value = state.filters.maxArea || '';
+        if ($('filter-city')) { $('filter-city').innerHTML = cityOptions(state.filters.city); $('filter-dist').innerHTML = districtOptions(state.filters.city, state.filters.district); }
         openSheet('filter-sheet');
     }
 
@@ -1061,7 +1282,7 @@
         var isMap = mode === 'map';
         document.body.classList.toggle('map-mode', isMap);
         $('properties-container').style.display = isMap ? 'none' : '';
-        $('map-frame').style.display = isMap ? 'block' : 'none';
+        $('map-frame').style.display = isMap ? '' : 'none';
         $('featured-section').style.display = isMap ? 'none' : '';
         $('trending-section').style.display = isMap ? 'none' : '';
         if (isMap) {
@@ -1100,8 +1321,8 @@
         if (state.statKey === key) return;
         state.statKey = key;
         box.innerHTML =
-            '<span class="stat-pill"><i class="ph-fill ph-buildings"></i><b data-n="' + avail + '">0</b> عقار متاح</span>' +
-            '<span class="stat-pill"><i class="ph-fill ph-squares-four"></i><b data-n="' + state.categories.length + '">0</b> تصنيف</span>';
+            '<span class="stat-pill"><i class="ph-fill ph-buildings"></i><b data-n="' + avail + '">0</b> ' + (avail === 1 ? 'عقار متاح' : avail === 2 ? 'عقاران متاحان' : avail >= 3 && avail <= 10 ? 'عقارات متاحة' : 'عقاراً متاحاً') + '</span>' +
+            '<span class="stat-pill"><i class="ph-fill ph-squares-four"></i><b data-n="' + state.categories.length + '">0</b> ' + (state.categories.length >= 3 && state.categories.length <= 10 ? 'تصنيفات' : 'تصنيفاً') + '</span>';
         setTimeout(function () {
             box.querySelectorAll('b[data-n]').forEach(function (b) { countUp(b, parseInt(b.dataset.n, 10) || 0); });
         }, 750);
@@ -1123,8 +1344,10 @@
                     '<span class="cat-ico"><i class="ph ' + icon + '"></i></span>' +
                     '<span class="cat-label">' + esc(label) + '</span><span class="cat-count">' + count + '</span></button>';
             };
+            // التصنيف الذي ليس فيه عقارات لا يظهر للزائر
             box.innerHTML = tile('all', 'الكل', 'ph-squares-four', counts.all) +
-                state.categories.map(function (c) { return tile(c.name, c.name, catIcon(c.name), counts[c.name] || 0); }).join('');
+                state.categories.filter(function (c) { return counts[c.name] > 0 || c.name === state.filters.category; })
+                    .map(function (c) { return tile(c.name, c.name, catIcon(c.name), counts[c.name] || 0); }).join('');
         }
 
         var activeEl = null;
@@ -1133,7 +1356,11 @@
             if (on && !t.classList.contains('active')) activeEl = t;
             t.classList.toggle('active', on);
         });
-        if (activeEl && state.loaded) { try { activeEl.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
+        // تمرير أفقي داخل الشريط فقط (scrollIntoView كان يُنزل الصفحة كلها عند الفتح)
+        if (activeEl && state.loaded && box.scrollWidth > box.clientWidth) {
+            var left = activeEl.offsetLeft - (box.clientWidth - activeEl.offsetWidth) / 2;
+            try { box.scrollTo({ left: left, behavior: 'smooth' }); } catch (e) { box.scrollLeft = left; }
+        }
     }
 
     function renderFeatured() {
@@ -1153,7 +1380,7 @@
                 '<img src="' + esc(p.images[0]) + '" alt="" loading="lazy">' +
                 '<div class="feat-top"><span class="chip-glass glass">' + esc(p.type) + '</span>' +
                 '<span class="chip-glass glass">' + esc(p.category) + '</span></div>' +
-                '<div class="feat-info"><div class="feat-price">' + esc(p.price) + '</div>' +
+                '<div class="feat-info"><div class="feat-price">' + esc(fmtPrice(p)) + '</div>' +
                 '<div class="feat-title">' + esc(p.title) + '</div>' +
                 '<div class="feat-loc"><i class="ph ph-map-pin"></i><span>' + esc(p.location) + '</span></div></div>' +
             '</article></div>';
@@ -1182,7 +1409,7 @@
     }
 
     function renderResults() {
-        $('results-count').textContent = state.filtered.length + ' عقار';
+        $('results-count').textContent = countLabel(state.filtered.length);
         if (state.view === 'map') { renderMap(); return; }
         var box = $('properties-container');
 
@@ -1192,7 +1419,7 @@
 
         if (state.filtered.length === 0) {
             box.innerHTML = '<div class="empty-results"><div class="e-ico"><i class="ph ph-house-simple"></i></div>' +
-                '<h3>لا توجد نتائج</h3><p>جرّب تعديل البحث أو الفلاتر</p>' +
+                '<h3>لا توجد نتائج</h3><p>' + (state.filters.district ? 'لا توجد عقارات مطابقة في حي ' + esc(state.filters.district) + ' حالياً. جرّب حياً آخر أو أزل بعض الفلاتر' : 'جرّب تعديل البحث أو الفلاتر') + '</p>' +
                 '<button class="btn btn-primary" data-act="reset"><i class="ph ph-arrow-counter-clockwise"></i> إعادة تعيين</button></div>';
             return;
         }
@@ -1234,7 +1461,7 @@
                 '<img src="' + esc(p.images[0]) + '" alt="" loading="lazy">' +
                 '<span class="p-badge glass">' + esc(p.type) + '</span>' +
                 (media > 1 ? '<span class="p-media glass"><i class="ph ph-images"></i>' + media + '</span>' : '') +
-                '<span class="p-price">' + esc(p.price) + '</span>' +
+                '<span class="p-price">' + esc(fmtPrice(p)) + '</span>' +
                 (closed ? '<div class="stamp status-' + p.status + '"><span>' + STATUS_LABELS[p.status].label + '</span></div>' : '') +
                 '<button class="p-fav glass' + (isFav ? ' on' : '') + '" data-act="fav" data-id="' + esc(p.id) + '" aria-label="المفضلة"><i class="ph' + (isFav ? '-fill' : '') + ' ph-heart"></i></button>' +
             '</div>' +
@@ -1264,6 +1491,10 @@
             if (f) { f.classList.toggle('on', fav); f.querySelector('i').className = 'ph' + (fav ? '-fill' : '') + ' ph-heart'; }
             var c = card.querySelector('[data-act="compare"]');
             if (c) c.classList.toggle('on-compare', cmp);
+        });
+        document.querySelectorAll('.ml-card').forEach(function (card) {
+            var on = state.favorites.indexOf(card.dataset.ml) !== -1, b = card.querySelector('.ml-fav');
+            if (b) { b.classList.toggle('on', on); b.querySelector('i').className = 'ph' + (on ? '-fill' : '') + ' ph-heart'; }
         });
     }
 
@@ -1333,6 +1564,7 @@
             if (state.compare.length >= MAX_COMPARE) { toast('الحد الأقصى 3 عقارات', 'error'); return; }
             state.compare.push(id); toast('أضيف للمقارنة', 'success');
         }
+        saveCompare();
         renderCompareBar();
         syncCardStates();
         syncPreviewButtons(id);
@@ -1354,7 +1586,7 @@
     }
 
     function clearCompare() {
-        state.compare = [];
+        state.compare = []; saveCompare();
         renderCompareBar(); syncCardStates(); updateProfileCounts();
         if (currentPreviewId) syncPreviewButtons(currentPreviewId);
         toast('تم مسح المقارنة');
@@ -1365,7 +1597,7 @@
         var props = state.compare.map(byId).filter(Boolean);
         var rows = [
             ['الصورة', function (p) { return '<img src="' + esc(p.images[0]) + '" alt="">'; }],
-            ['السعر', function (p) { return '<strong>' + esc(p.price) + '</strong>'; }],
+            ['السعر', function (p) { return '<strong>' + esc(fmtPrice(p)) + '</strong>'; }],
             ['الرمز', function (p) { return esc(p.code); }],
             ['التصنيف', function (p) { return esc(p.type); }],
             ['العملية', function (p) { return esc(p.category); }],
@@ -1485,7 +1717,7 @@
             '<div class="details">' +
                 mediaTabs +
                 (closed ? '<div class="d-status status-' + p.status + '">' + STATUS_LABELS[p.status].label + '</div>' : '') +
-                '<div class="d-price">' + esc(p.price) + '</div>' +
+                '<div class="d-price">' + esc(fmtPrice(p)) + '</div>' +
                 '<h2 class="d-title">' + esc(p.title) + '</h2>' +
                 '<div class="d-loc"><i class="ph ph-map-pin"></i>' + esc(p.location) + '</div>' +
                 licStrip +
@@ -1507,7 +1739,7 @@
         var content = document.querySelector('.preview-content');
         content.innerHTML = html;
         content.scrollTop = 0;
-        $('topbar-price').textContent = p.price;
+        $('topbar-price').textContent = fmtPrice(p);
         $('topbar-price').classList.remove('show');
 
         $('preview-contact').innerHTML =
@@ -1612,7 +1844,7 @@
         logEvent(p.id, 'share', type, state.user ? state.user.id : 'visitor');
         renderTrending();
         var url = taggedUrl(p, type);
-        var text = 'شاهد هذا العقار: ' + p.title + ' - ' + p.price;
+        var text = 'شاهد هذا العقار: ' + p.title + ' - ' + fmtPrice(p);
         if (type === 'whatsapp') window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank');
         else if (type === 'telegram') window.open('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text), '_blank');
         else if (type === 'link') {
@@ -1630,7 +1862,7 @@
         var url = window.location.href.split('?')[0].split('#')[0] + '?property=' + p.id;
         var wa = 'مرحباً' + (state.user ? '، أنا ' + state.user.name : '') +
             '\nأرغب بالاستفسار عن العقار: ' + p.title + ' (' + p.code + ')' +
-            '\nالسعر: ' + p.price +
+            '\nالسعر: ' + fmtPrice(p) +
             (p.location ? '\nالموقع: ' + p.location : '') +
             '\n' + url;
         logEvent(p.id, 'whatsapp');
@@ -1640,13 +1872,12 @@
     /* ============================================================
        الخريطة
        ============================================================ */
-    var RIYADH = [24.7136, 46.6753];
     var mapSel = null;        // معرّف العقار المحدد على الخريطة
     var mapLayer = 'streets'; // streets | sat
     var meMarker = null;
 
     function initMap() {
-        state.map = L.map('properties-map', { zoomControl: false, attributionControl: true }).setView(RIYADH, 11);
+        state.map = L.map('properties-map', { zoomControl: false, attributionControl: true }).setView(defaultCenter(), 12);
         L.control.zoom({ position: 'bottomright' }).addTo(state.map);
         state.tiles = {
             // بلاطات OpenStreetMap القياسية (CartoDB صارت تتطلب مفتاح API)
@@ -1659,6 +1890,7 @@
         };
         state.tiles.streets.addTo(state.map);
         state.map.on('moveend zoomend', function () { updateMapCount(); writeMapHash(); });
+        state.map.on('movestart', function () { var b = $('ml-body'); if (b) b.classList.add('stale'); });
         state.map.on('click', closeMapCard);
         if (state.mapPendingView) {
             // استعادة موضع محفوظ في الرابط (#map=lat,lng,zoom)
@@ -1693,6 +1925,7 @@
 
         state.mapBounds = bounds;
         renderMapChips();
+        var ma = $('map-area'); if (ma) ma.value = state.filters.city ? state.filters.city + '|' + (state.filters.district || '') : '';
         if (bounds.length && state.mapFitPending) {
             state.mapFitPending = false;
             try { state.map.fitBounds(bounds, { padding: [60, 60], maxZoom: 13 }); } catch (e) {}
@@ -1731,17 +1964,72 @@
         applyFilters();
     }
 
-    // عدد الدبابيس داخل المنطقة المعروضة حالياً
+    // عدد الدبابيس داخل المنطقة المعروضة حالياً + قائمة العقارات الظاهرة
     function updateMapCount() {
         if (!state.map) return;
-        var b = state.map.getBounds(), inView = 0;
-        state.mapMarkers.forEach(function (m) { if (b.contains(m.getLatLng())) inView++; });
+        var b = state.map.getBounds(), inView = [];
+        state.mapMarkers.forEach(function (m) { if (b.contains(m.getLatLng())) inView.push(m.pid); });
         var total = state.mapMarkers.length;
         var el = $('map-chip-text');
         if (!total) el.innerHTML = 'لا توجد عقارات بإحداثيات على الخريطة';
-        else if (inView === total) el.innerHTML = '<b>' + total + '</b> عقار في هذه المنطقة';
-        else el.innerHTML = '<b>' + inView + '</b> من ' + total + ' عقار · حرّك الخريطة لرؤية البقية';
+        else if (inView.length === total) el.innerHTML = '<b>' + countLabel(total) + '</b> في هذه المنطقة';
+        else el.innerHTML = '<b>' + inView.length + '</b> من ' + countLabel(total) + ' · حرّك الخريطة لرؤية البقية';
         $('map-chip').classList.toggle('hide', !$('map-card').hidden);
+        updateMapList(inView, total);
+    }
+
+    // القائمة المتزامنة مع الخريطة: تعرض ما يظهر في الإطار الحالي فقط
+    function updateMapList(ids, total) {
+        var body = $('ml-body'), cnt = $('ml-count');
+        if (!body || !cnt) return;
+        body.classList.remove('stale');
+        var noCoords = state.filtered.length - total;
+        cnt.textContent = ids.length ? countLabel(ids.length) + ' في هذه المنطقة' : (total ? 'لا عقارات في هذه المنطقة' : 'لا عقارات على الخريطة');
+        var list = state.filtered.filter(function (p) { return ids.indexOf(String(p.id)) !== -1; });
+        if (!list.length) {
+            body.innerHTML = '<div class="ml-empty"><i class="ph ph-map-trifold"></i><b>' + (total ? 'لا توجد عقارات في هذا الجزء من الخريطة' : 'لا توجد عقارات بإحداثيات') + '</b>' +
+                (total ? '<button type="button" class="btn btn-outline btn-sm" id="ml-fit"><i class="ph ph-corners-out"></i> عرض كل العقارات</button>' : '') + '</div>';
+            var fb = $('ml-fit'); if (fb) fb.onclick = function () { $('map-fit').click(); };
+            return;
+        }
+        body.innerHTML = list.map(function (p) {
+            var closed = p.status === 'sold' || p.status === 'rented';
+            return '<article class="ml-card' + (String(p.id) === String(mapSel) ? ' sel' : '') + '" data-ml="' + esc(p.id) + '" data-card="' + esc(p.id) + '">' +
+                '<img src="' + esc(p.images[0]) + '" alt="" loading="lazy">' +
+                '<div class="ml-info"><b class="ml-price">' + esc(fmtPrice(p)) + (closed ? ' <small>· ' + STATUS_LABELS[p.status].label + '</small>' : '') + '</b>' +
+                '<span class="ml-t">' + esc(p.title) + '</span>' +
+                '<span class="ml-m"><i class="ph ph-map-pin"></i>' + esc(p.location || '—') + '</span>' +
+                '<span class="ml-m"><i class="ph ph-tag"></i>' + esc(p.type) + ' · ' + esc(p.category) + (p.area ? ' · ' + p.area + ' م²' : '') + '</span></div>' +
+                '<button class="ml-fav' + (state.favorites.indexOf(String(p.id)) !== -1 ? ' on' : '') + '" data-act="fav" data-id="' + esc(p.id) + '" aria-label="المفضلة"><i class="ph' + (state.favorites.indexOf(String(p.id)) !== -1 ? '-fill' : '') + ' ph-heart"></i></button>' +
+            '</article>';
+        }).join('') + (noCoords > 0 ? '<p class="ml-note"><i class="ph ph-info"></i> ' + countLabel(noCoords) + ' بلا موقع على الخريطة — تظهر في صفحة العقارات</p>' : '');
+    }
+    // تمرير على بطاقة في القائمة يُبرز دبوسها
+    function hlPin(id) {
+        state.mapMarkers.forEach(function (m) {
+            var el = m.getElement(); if (!el) return;
+            var on = id && m.pid === String(id);
+            el.classList.toggle('hl', !!on);
+            m.setZIndexOffset(on ? 9000 : 0);
+        });
+    }
+    function toggleMapList() {
+        var panel = $('map-list-panel'); if (!panel) return;
+        var open = !panel.classList.contains('open');
+        panel.classList.toggle('open', open);
+        $('ml-head').setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) closeMapCard();
+    }
+    // اختيار مدينة/حي من فوق الخريطة: فلترة + تقريب على عقاراته
+    function onMapArea() {
+        var v = $('map-area').value.split('|');
+        state.filters.city = v[0] || ''; state.filters.district = v[1] || '';
+        state.mapFitPending = true;
+        applyFilters();
+        if (!state.filtered.some(function (p) { return p.latitude && p.longitude; })) {
+            var c = cityList().filter(function (x) { return x.name === state.filters.city; })[0];
+            if (c && c.lat && c.lng && state.map) state.map.setView([c.lat, c.lng], 12);
+        }
     }
 
     function selectMapPin(id) {
@@ -1758,7 +2046,7 @@
             '<img src="' + esc(p.images[0]) + '" alt="">' +
             '<div class="map-card-body">' +
                 '<div class="map-card-title">' + esc(p.title) + '</div>' +
-                '<div class="map-card-price">' + esc(p.price) + (closed ? ' · ' + STATUS_LABELS[p.status].label : '') + '</div>' +
+                '<div class="map-card-price">' + esc(fmtPrice(p)) + (closed ? ' · ' + STATUS_LABELS[p.status].label : '') + '</div>' +
                 '<div class="map-card-meta">' +
                     '<span><i class="ph ph-tag"></i>' + esc(p.type) + ' ' + esc(p.category) + '</span>' +
                     (p.area ? '<span><i class="ph ph-ruler"></i>' + p.area + ' م²</span>' : '') +
@@ -1777,6 +2065,13 @@
         $('map-chip').classList.add('hide');
         var m = state.mapMarkers.filter(function (x) { return x.pid === mapSel; })[0];
         if (m) state.map.panTo(m.getLatLng(), { animate: true });
+        var body = $('ml-body');
+        if (body) {
+            body.querySelectorAll('.ml-card').forEach(function (c) { c.classList.toggle('sel', c.dataset.ml === mapSel); });
+            var sc = body.querySelector('.ml-card.sel');
+            if (sc && window.innerWidth >= 980) { try { sc.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
+        }
+        var panel = $('map-list-panel'); if (panel && window.innerWidth < 980) panel.classList.remove('open');
     }
 
     function closeMapCard() {
@@ -1785,6 +2080,7 @@
         card.hidden = true; card.innerHTML = ''; delete card.dataset.card;
         state.mapMarkers.forEach(function (m) { var el = m.getElement(); if (el) el.classList.remove('sel'); });
         $('map-chip').classList.remove('hide');
+        var body = $('ml-body'); if (body) body.querySelectorAll('.ml-card.sel').forEach(function (c) { c.classList.remove('sel'); });
     }
 
     function toggleMapLayer() {

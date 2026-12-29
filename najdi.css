@@ -1,5 +1,5 @@
 /* ============================================================
-   عودة للعقار — الهوية النجدية (طبقة تصميم فوق style.css)
+   نجد للعقار — الهوية النجدية (طبقة تصميم فوق style.css)
    بيضاء مرتبة، بنّي نجدي وبيج، خط المراعي، بلا توهج ولا تدرجات زخرفية.
    الوضع النهاري افتراضي؛ الليلي اختياري من زر القمر.
    ============================================================ */
@@ -462,3 +462,144 @@ body[data-page="contact"] .contact { display: block; }
 /* شرائح الخريطة: المحددة بلون الهوية (تتغلب على تنسيق .glass) */
 .m-chip.active { background: var(--accent) !important; color: #fff !important; border-color: var(--accent) !important; }
 .m-chip.active i, .m-chip.active b { color: #fff !important; }
+
+/* ============================================================
+   الأكثر تفضيلاً / الأكثر مشاركة — كل قائمة في صف مستقل
+   ============================================================ */
+.trending { display: block; padding: 8px 0 18px; }
+.trending .trend-block { margin-bottom: 26px; }
+.trending .trend-block + .trend-block { padding-top: 26px; border-top: 1px solid var(--border); }
+.trend-head h2 { display: flex; align-items: center; gap: 10px; }
+.trend-head h2 i {
+    width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0;
+    font-size: 19px; background: var(--accent-soft); color: var(--accent-bright);
+}
+#trend-favs-wrap .trend-head h2 i { color: var(--fav); background: rgba(217, 54, 79, .09); }
+.trend-head p { margin-top: 6px; font-size: 14px; color: var(--text-muted); }
+.trend-card { border-radius: var(--radius); }
+.trend-card img { border-radius: 10px; }
+@media (min-width: 900px) {
+    .trending { display: block; grid-template-columns: none; }
+    .trend-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; overflow: visible; scroll-snap-type: none; padding-top: 12px; }
+    .trend-card { width: auto; padding: 10px; }
+    .trend-card img { width: 64px; height: 64px; }
+    .trend-info b { font-size: 13.5px; }
+    .trend-info small { font-size: 12px; }
+}
+
+/* ============================================================
+   الإصدار 9: البحث بالموقع، قائمة الخريطة، حسابي، التواصل
+   ============================================================ */
+/* شريط البحث: المدينة والحي + 4 حقول */
+@media (min-width: 760px) {
+    .hs-row { grid-template-columns: repeat(3, 1fr); }
+    .hs-submit { grid-column: 1 / -1; height: 48px; }
+}
+@media (min-width: 1180px) {
+    .hs-row { grid-template-columns: 1.1fr 1.1fr 1fr 1fr .9fr .9fr auto; }
+    .hs-submit { grid-column: auto; height: 46px; padding: 0 22px; }
+    .hero-search { max-width: 1180px; }
+}
+.sheet-select {
+    height: 54px; width: 100%; padding: 0 14px 0 30px; border-radius: 14px; border: 1px solid var(--border);
+    background: var(--bg-element) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23736348' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left 12px center;
+    color: var(--text-primary); font: inherit; font-size: 15px; appearance: none; -webkit-appearance: none; outline: 0;
+}
+.sheet-select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+input[type="number"][lang="en"] { font-variant-numeric: lining-nums; }
+
+/* زر الوضع الليلي في قائمة الجوال */
+.mobile-menu .mm-theme { display: flex; width: 100%; align-items: center; gap: 10px; padding: 12px; border-radius: 8px; font-weight: 700; color: var(--text-primary); background: transparent; font-size: inherit; }
+.mobile-menu .mm-theme i { font-size: 20px; color: var(--accent-bright); }
+.mobile-menu .mm-theme:hover { background: var(--bg-element); }
+@media (min-width: 980px) { .mobile-menu .mm-theme { display: none; } }
+
+/* تواصل مباشر مع المكتب */
+.c-direct[hidden], .c-btn[hidden] { display: none !important; }
+.c-direct { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 16px; }
+.c-btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary); font-weight: 700; font-size: 14px; transition: border-color .2s, background .2s; }
+.c-btn i { font-size: 20px; color: var(--accent-bright); }
+.c-btn:hover { border-color: var(--accent); }
+.c-btn.wa { background: #1f9d55; border-color: #1f9d55; color: #fff; }
+.c-btn.wa i { color: #fff; }
+.f-line a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+/* حسابي: تعديل البيانات */
+.my-info[hidden] { display: none !important; }
+.my-info { border: 1px solid var(--border); border-radius: 14px; margin-bottom: 16px; background: var(--bg-alt); overflow: hidden; }
+.my-info summary { cursor: pointer; padding: 14px 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; list-style: none; }
+.my-info summary::-webkit-details-marker { display: none; }
+.my-info summary i { font-size: 20px; color: var(--accent-bright); }
+.my-info summary::after { content: ''; margin-inline-start: auto; width: 8px; height: 8px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .2s; opacity: .6; }
+.my-info[open] summary::after { transform: rotate(135deg); }
+.my-info-form { display: grid; gap: 12px; padding: 0 16px 16px; }
+.my-info-form .hs-field small { font-weight: 500; color: var(--text-muted); }
+.my-info-form .btn { justify-content: center; height: 46px; }
+
+/* ---------- البحث بالخريطة: قائمة متزامنة ---------- */
+.map-stage { position: relative; height: 100%; min-width: 0; }
+.map-area-wrap {
+    pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; height: 38px; padding: 0 10px 0 4px;
+    border-radius: var(--radius-pill); background: rgba(20, 17, 27, .82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, .16); color: #fff; max-width: 100%;
+}
+html[data-theme="light"] .map-area-wrap { background: rgba(255, 255, 255, .95); color: var(--text-primary); border-color: var(--border); box-shadow: var(--shadow-sm, 0 2px 8px rgba(0,0,0,.08)); }
+.map-area-wrap i { font-size: 17px; color: var(--amber, #E0A33A); margin-inline-start: 6px; }
+.map-area-wrap select { background: transparent; border: 0; color: inherit; font: inherit; font-size: 13px; font-weight: 700; outline: 0; max-width: 230px; cursor: pointer; }
+.map-area-wrap select option, .map-area-wrap select optgroup { color: #111; background: #fff; }
+
+.map-list { display: flex; flex-direction: column; min-height: 0; background: var(--bg-surface); }
+.ml-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; width: 100%; text-align: start; background: transparent; color: var(--text-primary); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.ml-title { display: inline-flex; align-items: center; gap: 6px; font-size: 14.5px; }
+.ml-title i { color: var(--accent-bright); font-size: 19px; }
+.ml-sub { font-size: 11.5px; color: var(--text-muted); flex-basis: 100%; }
+.ml-handle, .ml-caret { display: none; }
+.ml-body { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; transition: opacity .2s; overscroll-behavior: contain; }
+.ml-body.stale { opacity: .55; }
+.ml-card { position: relative; display: flex; gap: 10px; padding: 8px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg-surface); cursor: pointer; transition: border-color .2s, box-shadow .2s, transform .2s; }
+.ml-card:hover, .ml-card.sel { border-color: var(--accent); box-shadow: 0 6px 18px rgba(0, 0, 0, .08); }
+.ml-card.sel { background: var(--accent-soft); }
+.ml-card img { width: 96px; height: 84px; flex-shrink: 0; object-fit: cover; border-radius: 9px; background: var(--bg-element); }
+.ml-info { min-width: 0; display: flex; flex-direction: column; gap: 3px; padding-inline-end: 26px; }
+.ml-price { font-family: var(--font-display); font-size: 15px; color: var(--accent-bright); }
+.ml-price small { font-size: 11px; color: var(--text-muted); font-family: inherit; }
+.ml-t { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ml-m { font-size: 11.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ml-m i { margin-inline-end: 3px; color: var(--text-muted); }
+.ml-fav { position: absolute; top: 8px; left: 8px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; color: var(--text-muted); background: var(--bg-element); }
+.ml-fav.on { color: var(--fav, #e11d48); }
+.ml-empty { display: grid; justify-items: center; gap: 10px; padding: 30px 14px; text-align: center; color: var(--text-secondary); font-size: 14px; }
+.ml-empty i { font-size: 38px; color: var(--text-muted); }
+.ml-note { font-size: 12px; color: var(--text-muted); display: flex; gap: 6px; align-items: flex-start; padding: 4px 4px 0; }
+.price-pin.hl span { transform: translate(-50%, calc(-100% - 12px)) scale(1.12); background: #1b1626; color: var(--amber, #E0A33A); border-color: var(--amber, #E0A33A); }
+
+/* الكمبيوتر: القائمة يمين الخريطة */
+@media (min-width: 980px) {
+    .map-frame { display: grid; grid-template-columns: 380px 1fr; gap: 7px; }
+    .map-list { border-radius: 24px; overflow: hidden; border: 1px solid var(--border); }
+}
+/* الجوال: ورقة سفلية قابلة للسحب داخل إطار الخريطة */
+@media (max-width: 979px) {
+    .map-list {
+        position: absolute; z-index: 1250; left: 7px; right: 7px; bottom: 7px; max-height: 56px; border-radius: 20px 20px 24px 24px;
+        box-shadow: 0 -8px 30px rgba(0, 0, 0, .25); overflow: hidden; transition: max-height .4s cubic-bezier(.22, 1, .36, 1);
+    }
+    .map-list.open { max-height: 68%; }
+    .ml-head { justify-content: center; border-bottom-color: transparent; padding: 14px 14px 12px; position: relative; flex-wrap: nowrap; }
+    .map-list.open .ml-head { border-bottom-color: var(--border); }
+    .ml-handle { display: block; position: absolute; top: 6px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: var(--border-strong, rgba(0,0,0,.2)); }
+    .ml-sub { display: none; }
+    .ml-caret { display: inline-block; margin-inline-start: auto; transition: transform .3s; color: var(--text-muted); }
+    .map-list.open .ml-caret { transform: rotate(180deg); }
+    .map-frame .map-chip { display: none; }
+    .map-frame .map-card { bottom: 70px; }
+}
+
+/* ---------- صفحة العقار: عمودان في الشاشات العريضة (الصور يمين، التفاصيل يسار) ---------- */
+@media (min-width: 1100px) {
+    .preview { max-width: 1280px; }
+    .preview-content { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); overflow: hidden; }
+    .preview-content > .media { height: 100%; min-height: 0; }
+    .preview-content > .details { margin-top: 0; border-radius: 0; overflow-y: auto; overscroll-behavior: contain; padding: 84px 28px 32px; }
+    .preview-content > .media::after { display: none; }
+}

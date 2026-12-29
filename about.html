@@ -6,9 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#FFFFFF">
     <meta name="color-scheme" content="light dark">
-    <meta name="description" content="عودة للعقار — عقارات مختارة للبيع والإيجار، بصورها وموقعها وتواصل مباشر مع الوكيل.">
-    <title>لماذا عودة للعقار</title>
-    <script>/* الوضع النهاري افتراضي؛ الليلي فقط إن اختاره الزائر */(function(){var t='light';try{if(localStorage.getItem('awda_theme')==='dark')t='dark';}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
+    <meta name="description" content="نجد للعقار — عقارات مختارة للبيع والإيجار، بصورها وموقعها وتواصل مباشر مع الوكيل.">
+    <title>لماذا نجد للعقار</title>
+    <script>/* الوضع النهاري افتراضي؛ الليلي فقط إن اختاره الزائر */(function(){var t='light';try{if((localStorage.getItem('najd_theme')||localStorage.getItem('awda_theme'))==='dark')t='dark';}catch(e){}document.documentElement.setAttribute('data-theme',t);})();</script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,8 +19,8 @@
     <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="najdi.css">
+    <link rel="stylesheet" href="style.css?v=20261230b">
+    <link rel="stylesheet" href="najdi.css?v=20261230b">
 </head>
 <body data-page="about">
 
@@ -40,7 +40,7 @@
                 <svg viewBox="0 0 48 48" fill="none"><path d="M6 23.5 24 7l18 16.5V39a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="currentColor"/><path class="door" d="M19 42V29a5 5 0 0 1 10 0v13z" fill="#fff"/></svg>
             </div>
             <div class="brand-text">
-                <span class="brand-name">عودة</span>
+                <span class="brand-name">نجد</span>
                 <span class="brand-sub">للعقار</span>
             </div>
         </div>
@@ -75,6 +75,7 @@
         <a href="map.html" data-pg="map"><i class="ph ph-map-trifold"></i> الخريطة</a>
         <a href="about.html" data-pg="about"><i class="ph ph-seal-check"></i> لماذا نحن</a>
         <a href="contact.html" data-pg="contact"><i class="ph ph-phone"></i> تواصل معنا</a>
+        <button type="button" class="mm-theme" id="menu-theme"><i class="ph ph-moon"></i> <span>الوضع الليلي</span></button>
         <a href="log.html" class="mm-login" id="menu-login"><i class="ph ph-sign-in"></i> تسجيل الدخول</a>
     </nav>
 </header>
@@ -108,14 +109,18 @@
                     <div class="search-suggestions" id="search-suggestions"></div>
                 </div>
                 <div class="hs-row">
+                    <label class="hs-field"><span>المدينة</span>
+                        <select id="hs-city"><option value="">كل المدن</option></select></label>
+                    <label class="hs-field"><span>الحي</span>
+                        <select id="hs-dist"><option value="">كل الأحياء</option></select></label>
                     <label class="hs-field"><span>نوع العقار</span>
                         <select id="hs-type"><option value="all">جميع الأنواع</option></select></label>
                     <label class="hs-field"><span>العملية</span>
                         <select id="hs-deal"><option value="">بيع وإيجار</option><option value="للبيع">للبيع</option><option value="للإيجار">للإيجار</option></select></label>
                     <label class="hs-field"><span>أقل سعر</span>
-                        <input id="hs-min" type="number" inputmode="numeric" min="0" placeholder="ريال"></label>
+                        <input id="hs-min" type="number" lang="en" inputmode="numeric" min="0" placeholder="ريال"></label>
                     <label class="hs-field"><span>أعلى سعر</span>
-                        <input id="hs-max" type="number" inputmode="numeric" min="0" placeholder="ريال"></label>
+                        <input id="hs-max" type="number" lang="en" inputmode="numeric" min="0" placeholder="ريال"></label>
                     <button type="submit" class="hs-submit"><i class="ph ph-magnifying-glass"></i><span>بحث</span></button>
                 </div>
             </form>
@@ -150,11 +155,11 @@
     <!-- الأكثر رواجاً -->
     <section class="trending" id="trending-section" hidden>
         <div class="trend-block" id="trend-favs-wrap">
-            <div class="section-head"><h2>الأكثر تفضيلاً</h2></div>
+            <div class="section-head trend-head"><h2><i class="ph-fill ph-heart"></i> الأكثر تفضيلاً</h2><p>العقارات التي حفظها الزوار في مفضلتهم أكثر من غيرها</p></div>
             <div class="trend-row" id="trend-favs"></div>
         </div>
         <div class="trend-block" id="trend-shares-wrap">
-            <div class="section-head"><h2>الأكثر مشاركة</h2></div>
+            <div class="section-head trend-head"><h2><i class="ph-fill ph-share-network"></i> الأكثر مشاركة</h2><p>العقارات التي شاركها الزوار مع أصدقائهم وعائلاتهم</p></div>
             <div class="trend-row" id="trend-shares"></div>
         </div>
     </section>
@@ -194,10 +199,22 @@
 
     <div class="properties-container" id="properties-container"></div>
     <div class="map-frame" id="map-frame" style="display:none">
+        <!-- قائمة العقارات الظاهرة في الخريطة: جانبية في الكمبيوتر، ورقة سفلية في الجوال -->
+        <aside class="map-list" id="map-list-panel" aria-label="العقارات في المنطقة المعروضة">
+            <button type="button" class="ml-head" id="ml-head" aria-expanded="false">
+                <span class="ml-handle" aria-hidden="true"></span>
+                <span class="ml-title"><i class="ph-fill ph-map-pin-area"></i><b id="ml-count">—</b></span>
+                <small class="ml-sub">القائمة تتحدّث كلما حرّكت الخريطة أو قرّبتها</small>
+                <i class="ph ph-caret-up ml-caret" aria-hidden="true"></i>
+            </button>
+            <div class="ml-body" id="ml-body"></div>
+        </aside>
+        <div class="map-stage">
         <div id="properties-map" class="properties-map"></div>
 
-        <!-- شريط التصنيفات العائم (نوع × عملية) -->
+        <!-- شريط التصنيفات العائم (نوع × عملية) + اختيار الحي -->
         <div class="map-top" id="map-top">
+            <div class="map-area-wrap"><i class="ph ph-map-pin"></i><select id="map-area" aria-label="المدينة والحي"><option value="">كل المدن والأحياء</option></select></div>
             <div class="map-chips" id="map-chips"></div>
         </div>
 
@@ -214,13 +231,14 @@
 
         <!-- بطاقة العقار المحدد -->
         <div class="map-card" id="map-card" hidden></div>
+        </div>
     </div>
 
-    <!-- لماذا عودة للعقار -->
+    <!-- لماذا نجد للعقار -->
     <section class="why" id="why">
         <div class="about-text">
-            <h2>عن عودة للعقار</h2>
-            <p>عودة للعقار منصة تعرض عقارات مختارة للبيع والإيجار: فلل وشقق وأراضٍ ومحلات. لكل عقار صفحة فيها صوره وفيديوهاته، ومساحته ومرافقه، وموقعه على الخريطة، وبيانات ترخيص الإعلان، مع زر للتواصل المباشر مع الوكيل.</p>
+            <h2>عن نجد للعقار</h2>
+            <p>نجد للعقار منصة تعرض عقارات مختارة للبيع والإيجار: فلل وشقق وأراضٍ ومحلات. لكل عقار صفحة فيها صوره وفيديوهاته، ومساحته ومرافقه، وموقعه على الخريطة، وبيانات ترخيص الإعلان، مع زر للتواصل المباشر مع الوكيل.</p>
             <div class="steps">
                 <div class="step"><b>1</b><h3>تصفّح</h3><p>ابحث بالنوع والسعر، أو تصفّح الخريطة.</p></div>
                 <div class="step"><b>2</b><h3>اطّلع</h3><p>شاهد الصور والفيديو والمرافق والموقع.</p></div>
@@ -228,7 +246,7 @@
             </div>
         </div>
         <div class="section-head center">
-            <h2>لماذا عودة للعقار</h2>
+            <h2>لماذا نجد للعقار</h2>
             <p>كل ما يحتاجه العميل ليقرر بثقة، في مكان واحد</p>
         </div>
         <div class="why-grid">
@@ -245,6 +263,11 @@
             <div class="contact-info">
                 <h2>بيانات التواصل</h2>
                 <p class="c-lead">أرسل لنا استفسارك وسنعاود التواصل معك، أو افتح صفحة أي عقار وتواصل مع وكيله مباشرة عبر واتساب.</p>
+                <div class="c-direct" id="c-direct" hidden>
+                    <a class="c-btn wa" id="c-wa" href="#" target="_blank" rel="noopener" hidden><i class="ph-fill ph-whatsapp-logo"></i><span>واتساب المكتب</span></a>
+                    <a class="c-btn" id="c-phone" href="#" hidden><i class="ph ph-phone"></i><span dir="ltr"></span></a>
+                    <a class="c-btn" id="c-email" href="#" hidden><i class="ph ph-envelope-simple"></i><span dir="ltr"></span></a>
+                </div>
                 <p class="f-line" id="c-office" hidden><i class="ph ph-buildings"></i><span></span></p>
                 <p class="f-line" id="c-fal" hidden><i class="ph ph-identification-badge"></i><span></span></p>
                 <p class="f-line" id="c-unified" hidden><i class="ph ph-hash"></i><span></span></p>
@@ -254,7 +277,7 @@
                 <h2>أرسل استفسارك</h2>
                 <label class="hs-field"><span>الاسم</span><input id="cf-name" type="text" autocomplete="name" required maxlength="80"></label>
                 <label class="hs-field"><span>رقم الجوال</span><input id="cf-phone" type="tel" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx" required maxlength="20"></label>
-                <label class="hs-field"><span>رسالتك</span><textarea id="cf-msg" rows="4" maxlength="800" placeholder="مثال: أبحث عن فيلا في شمال الرياض بحدود مليوني ريال"></textarea></label>
+                <label class="hs-field"><span>رسالتك</span><textarea id="cf-msg" rows="4" maxlength="800" placeholder="مثال: أبحث عن فيلا في حي الريان ببريدة بحدود مليون ونصف"></textarea></label>
                 <button type="submit" class="hs-submit" id="cf-send"><i class="ph ph-paper-plane-tilt"></i><span>إرسال</span></button>
                 <p class="cf-note" id="cf-note" aria-live="polite"></p>
             </form>
@@ -268,7 +291,7 @@
         <div class="f-brand">
             <div class="brand">
                 <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M6 23.5 24 7l18 16.5V39a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="currentColor"/><path d="M19 42V29a5 5 0 0 1 10 0v13z" fill="#fff"/></svg></div>
-                <div class="brand-text"><span class="brand-name">عودة</span><span class="brand-sub">للعقار</span></div>
+                <div class="brand-text"><span class="brand-name">نجد</span><span class="brand-sub">للعقار</span></div>
             </div>
             <p>منصة لعرض العقارات للبيع والإيجار، بصورها وموقعها وتواصل مباشر مع الوكيل.</p>
         </div>
@@ -284,12 +307,15 @@
         <div class="f-col">
             <h4>تواصل معنا</h4>
             <p class="f-line" id="f-office" hidden><i class="ph ph-buildings"></i><span></span></p>
+            <p class="f-line" id="f-phone" hidden><i class="ph ph-phone"></i><a dir="ltr" href="#"></a></p>
+            <p class="f-line" id="f-wa" hidden><i class="ph ph-whatsapp-logo"></i><a href="#" target="_blank" rel="noopener">واتساب المكتب</a></p>
+            <p class="f-line" id="f-email" hidden><i class="ph ph-envelope-simple"></i><a dir="ltr" href="#"></a></p>
             <p class="f-line" id="f-fal" hidden><i class="ph ph-identification-badge"></i><span></span></p>
             <p class="f-line" id="f-unified" hidden><i class="ph ph-hash"></i><span></span></p>
-            <p class="f-line"><i class="ph ph-whatsapp-logo"></i><span>للتواصل مع الوكيل افتح صفحة العقار واضغط «تواصل عبر واتساب»</span></p>
+            <p class="f-line" id="f-agent-hint"><i class="ph ph-chat-circle-text"></i><span>للتواصل مع وكيل عقار معيّن افتح صفحته واضغط «تواصل عبر واتساب»</span></p>
         </div>
     </div>
-    <div class="f-bottom">© <span id="f-year"></span> عودة للعقار. جميع الحقوق محفوظة.</div>
+    <div class="f-bottom">© <span id="f-year"></span> نجد للعقار. جميع الحقوق محفوظة.</div>
 </footer>
 
 <!-- شريط المقارنة العائم -->
@@ -330,6 +356,16 @@
     </div>
 
     <div class="sheet-body">
+        <details class="my-info" id="my-info" hidden>
+            <summary><i class="ph ph-user-gear"></i> بياناتي وكلمة المرور</summary>
+            <form id="my-info-form" class="my-info-form" novalidate>
+                <label class="hs-field"><span>الاسم</span><input id="mi-name" type="text" maxlength="60" autocomplete="name"></label>
+                <label class="hs-field"><span>رقم الجوال</span><input id="mi-phone" type="tel" dir="ltr" maxlength="20" placeholder="05xxxxxxxx" autocomplete="tel"></label>
+                <label class="hs-field"><span>كلمة مرور جديدة <small>اختياري · 8 أحرف أو أكثر</small></span><input id="mi-pass" type="password" dir="ltr" autocomplete="new-password"></label>
+                <button type="submit" class="btn btn-primary" id="mi-save"><i class="ph-bold ph-floppy-disk"></i> حفظ بياناتي</button>
+                <p class="cf-note" id="mi-note" aria-live="polite"></p>
+            </form>
+        </details>
         <div class="sub-head"><h4><i class="ph-fill ph-heart"></i> مفضلتي</h4></div>
         <div class="fav-list" id="favorites-body"></div>
     </div>
@@ -353,6 +389,13 @@
             <div class="chips-grid" id="filter-categories"></div>
         </div>
         <div class="filter-group">
+            <label>الموقع</label>
+            <div class="range-row">
+                <select id="filter-city" class="sheet-select" aria-label="المدينة"><option value="">كل المدن</option></select>
+                <select id="filter-dist" class="sheet-select" aria-label="الحي"><option value="">كل الأحياء</option></select>
+            </div>
+        </div>
+        <div class="filter-group">
             <label>نوع العملية</label>
             <div class="chips-grid" id="filter-transactions">
                 <button class="chip-option" data-val="للبيع"><i class="ph ph-tag"></i> للبيع</button>
@@ -362,21 +405,21 @@
         <div class="filter-group">
             <label>نطاق السعر (ر.س)</label>
             <div class="range-row">
-                <input type="number" id="filter-min-price" placeholder="من" inputmode="numeric">
-                <input type="number" id="filter-max-price" placeholder="إلى" inputmode="numeric">
+                <input type="number" lang="en" id="filter-min-price" placeholder="من" inputmode="numeric">
+                <input type="number" lang="en" id="filter-max-price" placeholder="إلى" inputmode="numeric">
             </div>
         </div>
         <div class="filter-group">
             <label>نطاق المساحة (م²)</label>
             <div class="range-row">
-                <input type="number" id="filter-min-area" placeholder="من" inputmode="numeric">
-                <input type="number" id="filter-max-area" placeholder="إلى" inputmode="numeric">
+                <input type="number" lang="en" id="filter-min-area" placeholder="من" inputmode="numeric">
+                <input type="number" lang="en" id="filter-max-area" placeholder="إلى" inputmode="numeric">
             </div>
         </div>
     </div>
     <div class="sheet-footer">
         <button class="btn btn-outline" id="filter-reset-btn">إعادة تعيين</button>
-        <button class="btn btn-primary" id="filter-apply-btn"><i class="ph-bold ph-check"></i> تطبيق</button>
+        <button class="btn btn-primary" id="filter-apply-btn"><i class="ph-bold ph-magnifying-glass"></i> عرض النتائج</button>
     </div>
 </div>
 
@@ -427,8 +470,8 @@
 <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase-client.js"></script>
-<script src="script.js"></script>
+<script src="supabase-client.js?v=20261230b"></script>
+<script src="script.js?v=20261230b"></script>
 
 </body>
 </html>
